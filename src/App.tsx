@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { computePowertrainStep } from './physics/solver';
 import { BUILT_IN_PRESETS, loadCustomPresets, saveCustomPresets } from './presets';
 import { PowertrainCanvas } from './scene/PowertrainCanvas';
+import { useCustomAssets } from './scene/assets/useCustomAssets';
 import { ControlPanel } from './components/ControlPanel';
 import { MathBreakdownPanel } from './components/MathBreakdownPanel';
 import { PerformanceChart } from './components/PerformanceChart';
@@ -36,14 +37,18 @@ export default function App() {
   const [cutaway, setCutaway] = useState(true);
   const [exploded, setExploded] = useState(false);
   const [activeTab, setActiveTab] = useState<HudTab>('controls');
+  const {
+    customAssets,
+    assetReports,
+    loadAssetFile,
+    updateAssetTransform,
+    resetAssetSlot,
+    reportAsset,
+  } = useCustomAssets();
+
   const tabScrollRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    tabScrollRef.current?.scrollTo({ top: 0 });
-  }, [activeTab]);
-
   const speedRef = useRef(0);
-  const initialState = computePowertrainStep(activePreset, inputs, 0, 0);
+  const initialState = computePowertrainStep(activePreset, inputs, 0, 0, 0);
   const simStateRef = useRef<SimState>(initialState);
   const [hudState, setHudState] = useState<SimState>(initialState);
 
@@ -57,14 +62,22 @@ export default function App() {
   pausedRef.current = paused;
   timeScaleRef.current = timeScale;
 
-  // Immediate physics refresh when inputs or preset change (even while paused)
   useEffect(() => {
-    const next = computePowertrainStep(activePreset, inputs, speedRef.current, 0);
+    tabScrollRef.current?.scrollTo({ top: 0 });
+  }, [activeTab]);
+
+  useEffect(() => {
+    const next = computePowertrainStep(
+      activePreset,
+      inputs,
+      speedRef.current,
+      0,
+      simStateRef.current.accelerationMs2,
+    );
     simStateRef.current = next;
     setHudState(next);
   }, [activePreset, inputs]);
 
-  // Main requestAnimationFrame simulation loop
   useEffect(() => {
     let rafId = 0;
     let lastTime = performance.now();
@@ -73,7 +86,6 @@ export default function App() {
     const tick = (now: number) => {
       const rawDt = (now - lastTime) / 1000;
       lastTime = now;
-
       const clampedDt = Math.min(Math.max(rawDt, 0), 0.05);
       const effectiveDt = pausedRef.current ? 0 : clampedDt * timeScaleRef.current;
 
@@ -82,6 +94,7 @@ export default function App() {
         inputsRef.current,
         speedRef.current,
         effectiveDt,
+        simStateRef.current.accelerationMs2,
       );
       speedRef.current = nextState.speedMs;
       simStateRef.current = nextState;
@@ -108,48 +121,15 @@ export default function App() {
     }));
   }, []);
 
-  const handleSelectPreset = (id: string) => {
-    const found = allPresets.find((p) => p.id === id);
-    if (found) switchToPreset(found);
-  };
-
-  const handleQuickModeSwitch = (mode: PowertrainMode) => {
-    if (activePreset.mode === mode) return;
-    const match = allPresets.find((p) => p.mode === mode);
-    if (match) switchToPreset(match);
-  };
-
-  const handleResetSpeed = () => {
-    speedRef.current = 0;
-    const next = computePowertrainStep(activePreset, inputs, 0, 0);
-    simStateRef.current = next;
-    setHudState(next);
-  };
-
-  const handleImportPreset = (imported: VehiclePreset) => {
-    const updated = [...customPresets.filter((p) => p.id !== imported.id), imported];
-    setCustomPresets(updated);
-    saveCustomPresets(updated);
-    switchToPreset(imported);
-  };
-
-  const handleDeleteCustomPreset = (id: string) => {
-    const updated = customPresets.filter((p) => p.id !== id);
-    setCustomPresets(updated);
-    saveCustomPresets(updated);
-    if (activePresetId === id) switchToPreset(BUILT_IN_PRESETS[0]);
-  };
-
   const peakTorqueNm = useMemo(
     () => Math.max(...activePreset.torqueCurve.map((pt) => pt.torqueNm), 1),
     [activePreset],
   );
 
   return (
-    <div className="flex h-screen flex-col bg-[#090a0c] text-zinc-100">
+    <div className="flex h-screen flex-col bg-[#181818] text-white">
       <TelemetryHeader activePreset={activePreset} hudState={hudState} />
 
-      {/* Edge-to-edge full-bleed 3D workbench + right inspector dock */}
       <main className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <section className="relative min-h-[320px] flex-1 lg:min-h-0">
           <PowertrainCanvas
@@ -161,38 +141,37 @@ export default function App() {
             paused={paused}
             cutaway={cutaway}
             exploded={exploded}
+            customAssets={customAssets}
+            onAssetReport={reportAsset}
             onToggleCutaway={() => setCutaway((c) => !c)}
             onToggleExploded={() => setExploded((e) => !e)}
           />
         </section>
 
-        <aside className="flex min-h-0 w-full flex-col border-t border-white/10 bg-[#0d0f13] lg:w-[420px] lg:border-t-0 lg:border-l xl:w-[440px]">
-          {/* Segmented pill tab navigation */}
-          <div className="border-b border-white/10 p-2.5">
-            <nav className="grid grid-cols-4 gap-1 rounded-lg border border-white/8 bg-[#090a0c] p-1 text-xs font-semibold">
-              {([
-                ['controls', 'Controls'],
-                ['math', 'Math'],
-                ['charts', 'Charts'],
-                ['presets', 'Presets'],
-              ] as const).map(([tabId, label]) => (
-                <button
-                  key={tabId}
-                  type="button"
-                  onClick={() => setActiveTab(tabId)}
-                  className={`rounded-md py-1.5 transition ${
-                    activeTab === tabId
-                      ? 'bg-[#181b21] text-white shadow-sm ring-1 ring-white/10'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </nav>
-          </div>
+        <aside className="flex min-h-0 w-full flex-col border-t border-[#303030] bg-[#181818] lg:w-[424px] lg:border-t-0 lg:border-l xl:w-[448px]">
+          <nav className="grid grid-cols-4 border-b border-[#303030] bg-[#202020] text-[12px] font-semibold uppercase tracking-[0.65px]">
+            {([
+              ['controls', 'Controls'],
+              ['math', 'Math'],
+              ['charts', 'Charts'],
+              ['presets', 'Presets'],
+            ] as const).map(([tabId, label]) => (
+              <button
+                key={tabId}
+                type="button"
+                onClick={() => setActiveTab(tabId)}
+                className={`border-b-2 py-3 transition ${
+                  activeTab === tabId
+                    ? 'border-[#da291c] bg-[#181818] text-white'
+                    : 'border-transparent text-[#969696] hover:text-white'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
 
-          <div ref={tabScrollRef} className="min-h-0 flex-1 overflow-y-auto p-3.5">
+          <div ref={tabScrollRef} className="min-h-0 flex-1 overflow-y-auto p-4">
             {activeTab === 'controls' && (
               <ControlPanel
                 presets={allPresets}
@@ -200,11 +179,23 @@ export default function App() {
                 inputs={inputs}
                 paused={paused}
                 timeScale={timeScale}
-                onSelectPreset={handleSelectPreset}
-                onQuickModeSwitch={handleQuickModeSwitch}
+                onSelectPreset={(id) => {
+                  const found = allPresets.find((p) => p.id === id);
+                  if (found) switchToPreset(found);
+                }}
+                onQuickModeSwitch={(mode: PowertrainMode) => {
+                  if (activePreset.mode === mode) return;
+                  const match = allPresets.find((p) => p.mode === mode);
+                  if (match) switchToPreset(match);
+                }}
                 onChangeInputs={setInputs}
                 onTogglePaused={() => setPaused((p) => !p)}
-                onResetSpeed={handleResetSpeed}
+                onResetSpeed={() => {
+                  speedRef.current = 0;
+                  const next = computePowertrainStep(activePreset, inputs, 0, 0, 0);
+                  simStateRef.current = next;
+                  setHudState(next);
+                }}
                 onChangeTimeScale={setTimeScale}
               />
             )}
@@ -219,8 +210,23 @@ export default function App() {
                 activePreset={activePreset}
                 customPresets={customPresets}
                 overrides={inputs.overrides}
-                onImportPreset={handleImportPreset}
-                onDeleteCustomPreset={handleDeleteCustomPreset}
+                customAssets={customAssets}
+                assetReports={assetReports}
+                onImportPreset={(imported) => {
+                  const updated = [...customPresets.filter((p) => p.id !== imported.id), imported];
+                  setCustomPresets(updated);
+                  saveCustomPresets(updated);
+                  switchToPreset(imported);
+                }}
+                onDeleteCustomPreset={(id) => {
+                  const updated = customPresets.filter((p) => p.id !== id);
+                  setCustomPresets(updated);
+                  saveCustomPresets(updated);
+                  if (activePresetId === id) switchToPreset(BUILT_IN_PRESETS[0]);
+                }}
+                onLoadAssetFile={loadAssetFile}
+                onUpdateAssetTransform={updateAssetTransform}
+                onResetAssetSlot={resetAssetSlot}
               />
             )}
           </div>

@@ -54,54 +54,54 @@ export function PerformanceChart({ preset, inputs, simState }: PerformanceChartP
   const currentPowerKw = simState.enginePowerW / 1000;
 
   return (
-    <div className="space-y-3.5">
+    <div className="space-y-4">
       <div className="grid grid-cols-2 gap-2">
-        <div className="rounded-xl border border-white/8 bg-[#111317] p-2.5">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+        <div className="border border-[#303030] bg-[#202020] p-2.5">
+          <div className="text-[10px] font-semibold uppercase tracking-[1.1px] text-[#8f8f8f]">
             {preset.mode === 'EV' ? 'Motor Speed' : 'Engine Speed'}
           </div>
-          <div className="font-mono text-sm font-semibold tabular-nums text-zinc-100">
-            {simState.engineRpm.toFixed(0)} <span className="text-[11px] text-zinc-500">RPM</span>
+          <div className="font-mono text-sm font-semibold tabular-nums text-white">
+            {simState.engineRpm.toFixed(0)} <span className="text-[11px] text-[#8f8f8f]">RPM</span>
           </div>
         </div>
-        <div className="rounded-xl border border-white/8 bg-[#111317] p-2.5">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+        <div className="border border-[#303030] bg-[#202020] p-2.5">
+          <div className="text-[10px] font-semibold uppercase tracking-[1.1px] text-[#8f8f8f]">
             Torque Tₑ
           </div>
-          <div className="font-mono text-sm font-semibold tabular-nums text-sky-300">
-            {currentTorque.toFixed(1)} <span className="text-[11px] text-zinc-500">N·m</span>
+          <div className="font-mono text-sm font-semibold tabular-nums text-[#4c98b9]">
+            {currentTorque.toFixed(1)} <span className="text-[11px] text-[#8f8f8f]">N·m</span>
           </div>
         </div>
-        <div className="rounded-xl border border-white/8 bg-[#111317] p-2.5">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+        <div className="border border-[#303030] bg-[#202020] p-2.5">
+          <div className="text-[10px] font-semibold uppercase tracking-[1.1px] text-[#8f8f8f]">
             Power Pₑ
           </div>
-          <div className="font-mono text-sm font-semibold tabular-nums text-amber-300">
-            {currentPowerKw.toFixed(1)} <span className="text-[11px] text-zinc-500">kW</span>
+          <div className="font-mono text-sm font-semibold tabular-nums text-[#f6e500]">
+            {currentPowerKw.toFixed(1)} <span className="text-[11px] text-[#8f8f8f]">kW</span>
           </div>
         </div>
-        <div className="rounded-xl border border-white/8 bg-[#111317] p-2.5">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+        <div className="border border-[#303030] bg-[#202020] p-2.5">
+          <div className="text-[10px] font-semibold uppercase tracking-[1.1px] text-[#8f8f8f]">
             Road Speed
           </div>
-          <div className="font-mono text-sm font-semibold tabular-nums text-emerald-300">
+          <div className="font-mono text-sm font-semibold tabular-nums text-white">
             {(simState.speedMs * 3.6).toFixed(1)}{' '}
-            <span className="text-[11px] text-zinc-500">km/h</span>
+            <span className="text-[11px] text-[#8f8f8f]">km/h</span>
           </div>
         </div>
       </div>
 
-      <div className="rounded-xl border border-white/8 bg-[#111317] p-3">
+      <div className="border border-[#303030] bg-[#262626] p-3">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+          <span className="text-[11px] font-semibold uppercase tracking-[1.1px] text-[#969696]">
             {chartMode === 'engine' ? 'Dyno Torque & Power' : 'Tractive Force vs. Road Load'}
           </span>
-          <div className="inline-flex rounded-lg border border-white/10 bg-[#090a0c] p-0.5 text-[11px]">
+          <div className="inline-flex border border-[#303030] bg-[#181818] text-[10px]">
             <button
               type="button"
               onClick={() => setChartMode('engine')}
-              className={`rounded-md px-2 py-1 font-semibold transition ${
-                chartMode === 'engine' ? 'bg-[#181b21] text-white' : 'text-zinc-500 hover:text-zinc-200'
+              className={`border-r border-[#303030] px-2.5 py-1 font-semibold uppercase tracking-[0.8px] transition ${
+                chartMode === 'engine' ? 'bg-[#da291c] text-white' : 'text-[#969696] hover:text-white'
               }`}
             >
               Torque & Power
@@ -109,8 +109,8 @@ export function PerformanceChart({ preset, inputs, simState }: PerformanceChartP
             <button
               type="button"
               onClick={() => setChartMode('tractive')}
-              className={`rounded-md px-2 py-1 font-semibold transition ${
-                chartMode === 'tractive' ? 'bg-[#181b21] text-white' : 'text-zinc-500 hover:text-zinc-200'
+              className={`px-2.5 py-1 font-semibold uppercase tracking-[0.8px] transition ${
+                chartMode === 'tractive' ? 'bg-[#da291c] text-white' : 'text-[#969696] hover:text-white'
               }`}
             >
               Tractive vs Speed
@@ -126,45 +126,45 @@ export function PerformanceChart({ preset, inputs, simState }: PerformanceChartP
               <ComposedChart data={curveData} margin={{ top: 10, right: 8, bottom: 10, left: 0 }}>
                 <defs>
                   <linearGradient id="torqueGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.32} />
-                    <stop offset="95%" stopColor="#38bdf8" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="#4c98b9" stopOpacity={0.32} />
+                    <stop offset="95%" stopColor="#4c98b9" stopOpacity={0.0} />
                   </linearGradient>
                   <linearGradient id="powerGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.28} />
-                    <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="#f6e500" stopOpacity={0.22} />
+                    <stop offset="95%" stopColor="#f6e500" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
 
-                <CartesianGrid stroke="#1f232c" strokeDasharray="3 3" />
+                <CartesianGrid stroke="#303030" strokeDasharray="3 3" />
                 <XAxis
                   dataKey="rpm"
                   type="number"
                   domain={[preset.mode === 'EV' ? 0 : preset.idleRpm, preset.redlineRpm]}
                   padding={{ left: 10, right: 10 }}
                   tickMargin={6}
-                  tick={{ fill: '#71717a', fontSize: 10, fontFamily: 'JetBrains Mono' }}
-                  stroke="#272b35"
+                  tick={{ fill: '#8f8f8f', fontSize: 10, fontFamily: 'JetBrains Mono' }}
+                  stroke="#303030"
                 />
                 <YAxis
                   yAxisId="torque"
                   tickMargin={6}
-                  tick={{ fill: '#38bdf8', fontSize: 10, fontFamily: 'JetBrains Mono' }}
-                  stroke="#38bdf8"
+                  tick={{ fill: '#4c98b9', fontSize: 10, fontFamily: 'JetBrains Mono' }}
+                  stroke="#4c98b9"
                   width={44}
                 />
                 <YAxis
                   yAxisId="power"
                   orientation="right"
                   tickMargin={6}
-                  tick={{ fill: '#f59e0b', fontSize: 10, fontFamily: 'JetBrains Mono' }}
-                  stroke="#f59e0b"
+                  tick={{ fill: '#f6e500', fontSize: 10, fontFamily: 'JetBrains Mono' }}
+                  stroke="#f6e500"
                   width={42}
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#0e1015',
-                    border: '1px solid rgba(255,255,255,0.12)',
-                    borderRadius: '0.625rem',
+                    backgroundColor: '#181818',
+                    border: '1px solid #303030',
+                    borderRadius: '0px',
                     fontSize: '11px',
                     fontFamily: 'JetBrains Mono',
                   }}
@@ -176,7 +176,7 @@ export function PerformanceChart({ preset, inputs, simState }: PerformanceChartP
                   type="monotone"
                   dataKey="torqueNm"
                   name="Max Torque (N·m)"
-                  stroke="#38bdf8"
+                  stroke="#4c98b9"
                   strokeWidth={2}
                   fill="url(#torqueGrad)"
                   dot={false}
@@ -187,34 +187,29 @@ export function PerformanceChart({ preset, inputs, simState }: PerformanceChartP
                   type="monotone"
                   dataKey="powerKw"
                   name="Max Power (kW)"
-                  stroke="#f59e0b"
+                  stroke="#f6e500"
                   strokeWidth={2}
                   fill="url(#powerGrad)"
                   dot={false}
                   isAnimationActive={false}
                 />
 
-                <ReferenceLine
-                  x={currentRpm}
-                  yAxisId="torque"
-                  stroke="#34d399"
-                  strokeDasharray="4 4"
-                />
+                <ReferenceLine x={currentRpm} yAxisId="torque" stroke="#ffffff" strokeDasharray="4 4" />
                 <ReferenceDot
                   x={currentRpm}
-                  y={currentTorque}
+                  y={Math.max(0, currentTorque)}
                   yAxisId="torque"
                   r={5}
-                  fill="#38bdf8"
+                  fill="#4c98b9"
                   stroke="#ffffff"
                   strokeWidth={1.5}
                 />
                 <ReferenceDot
                   x={currentRpm}
-                  y={currentPowerKw}
+                  y={Math.max(0, currentPowerKw)}
                   yAxisId="power"
                   r={5}
-                  fill="#f59e0b"
+                  fill="#f6e500"
                   stroke="#ffffff"
                   strokeWidth={1.5}
                 />

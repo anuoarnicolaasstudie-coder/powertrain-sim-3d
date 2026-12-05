@@ -6,23 +6,43 @@
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
+:root {
+  --bg-canvas: #181818;
+  --bg-surface-soft: #202020;
+  --bg-surface-card: #262626;
+  --bg-elevated: #303030;
+  --hairline: #303030;
+  --ink: #ffffff;
+  --body: #969696;
+  --muted-soft: #8f8f8f;
+  --muted: #666666;
+  --primary: #da291c;
+  --primary-active: #b01e0a;
+  --primary-hover: #9d2211;
+  --accent-yellow: #f6e500;
+  --semantic-info: #4c98b9;
+  --semantic-success: #03904a;
+  --semantic-warning: #f13a2c;
+}
+
 html,
 body,
 #root {
   height: 100%;
   margin: 0;
-  background-color: #090a0c;
+  background-color: #181818;
+  color: #ffffff;
   font-family: var(--font-sans);
 }
 
-/* Precision range sliders */
+/* Sharp architectural precision sliders (0px radius) */
 .sim-slider {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 4px;
-  border-radius: 999px;
-  background: #232730;
+  height: 3px;
+  border-radius: 0;
+  background: #303030;
   outline: none;
   cursor: pointer;
 }
@@ -30,52 +50,48 @@ body,
 .sim-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 999px;
-  background: var(--slider-accent, #38bdf8);
-  border: 2px solid #090a0c;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--slider-accent, #38bdf8) 35%, transparent);
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  width: 12px;
+  height: 16px;
+  border-radius: 0;
+  background: var(--slider-accent, #da291c);
+  border: 1px solid #ffffff;
+  transition: transform 0.12s ease, background-color 0.12s ease;
 }
 
 .sim-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.12);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--slider-accent, #38bdf8) 40%, transparent);
+  transform: scaleY(1.12);
 }
 
 .sim-slider::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border-radius: 999px;
-  background: var(--slider-accent, #38bdf8);
-  border: 2px solid #090a0c;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--slider-accent, #38bdf8) 35%, transparent);
+  width: 12px;
+  height: 16px;
+  border-radius: 0;
+  background: var(--slider-accent, #da291c);
+  border: 1px solid #ffffff;
 }
 
-/* Subtle dark scrollbars */
+/* Minimal dark editorial scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0d0f13;
+  background: #181818;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #232730;
-  border-radius: 999px;
+  background: #303030;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #333947;
+  background: #4a4a4a;
 }
 
 /* KaTeX typography polish */
 .katex {
-  font-size: 0.92em;
-  color: #e4e4e7;
+  font-size: 0.9em;
+  color: #ffffff;
 }
 
 .katex-display {

@@ -1,4 +1,5 @@
 export type PowertrainMode = 'ICE' | 'EV';
+export type DrivetrainLayout = 'RWD' | 'FWD' | 'AWD';
 
 export interface TorqueCurvePoint {
   rpm: number;
@@ -22,6 +23,15 @@ export interface VehiclePreset {
   idleRpm: number;
   redlineRpm: number;
   torqueCurve: TorqueCurvePoint[];
+  // Optional textbook longitudinal dynamics parameters (backwards-compatible)
+  drivetrainLayout?: DrivetrainLayout;
+  wheelbaseM?: number;
+  cgHeightM?: number;
+  frontWeightFraction?: number;
+  tireFrictionCoeff?: number;
+  engineInertiaKgM2?: number;
+  wheelInertiaKgM2?: number;
+  engineBrakingNm?: number;
 }
 
 export interface SimOverrides {
@@ -29,6 +39,7 @@ export interface SimOverrides {
   finalDriveRatio?: number;
   dragCoeff?: number;
   frontalAreaM2?: number;
+  tireFrictionCoeff?: number;
 }
 
 export interface SimInputs {
@@ -50,9 +61,11 @@ export interface ForceBreakdown {
 export interface SimState {
   speedMs: number;
   accelerationMs2: number;
+  equivalentMassKg: number;
   engineRpm: number;
   engineOmegaRadS: number;
   engineTorqueNm: number;
+  engineBrakingTorqueNm: number;
   enginePowerW: number;
   gearIndex: number;
   gearRatio: number;
@@ -60,6 +73,8 @@ export interface SimState {
   totalRatio: number;
   wheelOmegaRadS: number;
   wheelTorqueNm: number;
+  maxTractiveForceN: number;
+  tractionLimited: boolean;
   revLimited: boolean;
   clutchSlipping: boolean;
   forces: ForceBreakdown;

@@ -4,9 +4,14 @@ import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { PowertrainMode, SimState } from '../types/powertrain';
+import type {
+  CustomAssetEntry,
+  HybridModelValidation,
+  ModelSlotId,
+} from './assets/modelRegistry';
 import { StudioLighting } from './components/StudioLighting';
-import { IceEngineMesh } from './components/IceEngineMesh';
-import { EvMotorMesh } from './components/EvMotorMesh';
+import { HybridIceEngine } from './components/HybridIceEngine';
+import { HybridEvMotor } from './components/HybridEvMotor';
 import { DrivelineMesh } from './components/DrivelineMesh';
 
 interface PowertrainCanvasProps {
@@ -18,6 +23,8 @@ interface PowertrainCanvasProps {
   paused: boolean;
   cutaway: boolean;
   exploded: boolean;
+  customAssets?: Partial<Record<ModelSlotId, CustomAssetEntry>>;
+  onAssetReport?: (slot: ModelSlotId, report: HybridModelValidation | null) => void;
   onToggleCutaway: () => void;
   onToggleExploded: () => void;
 }
@@ -38,29 +45,10 @@ const PRESET_LABELS: Array<[CameraPresetId, string]> = [
 
 function getPresetGoal(id: CameraPresetId, exploded: boolean): CameraGoal {
   const dx = exploded ? 0.45 : 0;
-  switch (id) {
-    case 'engine':
-      return {
-        pos: new THREE.Vector3(3.45 + dx, 1.85, 2.35),
-        target: new THREE.Vector3(1.75 + dx, 0.88, 0),
-      };
-    case 'gearbox':
-      return {
-        pos: new THREE.Vector3(1.45 + dx * 0.35, 1.4, 2.25),
-        target: new THREE.Vector3(0.55 + dx * 0.35, 0.58, 0),
-      };
-    case 'axle':
-      return {
-        pos: new THREE.Vector3(-3.75 - dx, 2.05, 2.95),
-        target: new THREE.Vector3(-1.75 - dx, 0.48, 0),
-      };
-    case 'iso':
-    default:
-      return {
-        pos: new THREE.Vector3(5.5, 3.2, 5.9),
-        target: new THREE.Vector3(0, 0.62, 0),
-      };
-  }
+  if (id === 'engine') return { pos: new THREE.Vector3(3.45 + dx, 1.85, 2.35), target: new THREE.Vector3(1.75 + dx, 0.88, 0) };
+  if (id === 'gearbox') return { pos: new THREE.Vector3(1.45 + dx * 0.35, 1.4, 2.25), target: new THREE.Vector3(0.55 + dx * 0.35, 0.58, 0) };
+  if (id === 'axle') return { pos: new THREE.Vector3(-3.75 - dx, 2.05, 2.95), target: new THREE.Vector3(-1.75 - dx, 0.48, 0) };
+  return { pos: new THREE.Vector3(5.5, 3.2, 5.9), target: new THREE.Vector3(0, 0.62, 0) };
 }
 
 function CameraRig({
@@ -105,6 +93,8 @@ export function PowertrainCanvas({
   paused,
   cutaway,
   exploded,
+  customAssets,
+  onAssetReport,
   onToggleCutaway,
   onToggleExploded,
 }: PowertrainCanvasProps) {
@@ -120,7 +110,7 @@ export function PowertrainCanvas({
   };
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#090a0c]">
+    <div className="relative h-full w-full overflow-hidden bg-[#181818]">
       <Canvas
         shadows
         dpr={[1, 2]}
@@ -131,25 +121,29 @@ export function PowertrainCanvas({
         }}
         camera={{ position: [5.5, 3.2, 5.9], fov: 40, near: 0.1, far: 100 }}
       >
-        <color attach="background" args={['#090a0c']} />
+        <color attach="background" args={['#181818']} />
         <StudioLighting />
 
         {mode === 'ICE' ? (
-          <IceEngineMesh
+          <HybridIceEngine
             simStateRef={simStateRef}
             timeScale={timeScale}
             paused={paused}
             cutaway={cutaway}
             positionX={engineX}
+            asset={customAssets?.ice}
+            onReport={onAssetReport}
           />
         ) : (
-          <EvMotorMesh
+          <HybridEvMotor
             simStateRef={simStateRef}
             timeScale={timeScale}
             paused={paused}
             cutaway={cutaway}
             positionX={engineX}
             peakTorqueNm={peakTorqueNm}
+            asset={customAssets?.ev}
+            onReport={onAssetReport}
           />
         )}
 
@@ -176,18 +170,18 @@ export function PowertrainCanvas({
         />
       </Canvas>
 
-      {/* Top-left floating glassmorphic camera & view controls (single-row even on 390px mobile) */}
-      <div className="pointer-events-auto absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center gap-1.5 sm:top-3 sm:left-3 sm:gap-2">
-        <div className="inline-flex items-center rounded-lg border border-white/10 bg-[#111317]/85 p-0.5 backdrop-blur-md">
+      {/* Top-left Ferrari outlined ghost camera & view controls (0px corners, single-row on 390px) */}
+      <div className="pointer-events-auto absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center gap-1.5 sm:top-4 sm:left-4 sm:gap-2">
+        <div className="inline-flex items-center border border-[#303030] bg-[#181818]/90 backdrop-blur-sm">
           {PRESET_LABELS.map(([id, label]) => (
             <button
               key={id}
               type="button"
               onClick={() => handleSelectCamera(id)}
-              className={`rounded-md px-2 py-1 text-[10px] font-semibold tracking-wide transition sm:px-2.5 sm:text-[11px] ${
+              className={`border-r border-[#303030] px-2 py-1 text-[10px] font-semibold uppercase tracking-[1px] transition last:border-r-0 sm:px-3 sm:py-1.5 sm:text-[11px] sm:tracking-[1.1px] ${
                 activeCam === id
-                  ? 'bg-white/15 text-white'
-                  : 'text-zinc-400 hover:text-zinc-100'
+                  ? 'bg-[#da291c] text-white'
+                  : 'text-[#969696] hover:bg-[#262626] hover:text-white'
               }`}
             >
               {label}
@@ -199,10 +193,10 @@ export function PowertrainCanvas({
           type="button"
           onClick={onToggleCutaway}
           aria-pressed={cutaway}
-          className={`rounded-lg border px-2 py-1 text-[10px] font-semibold backdrop-blur-md transition sm:px-2.5 sm:py-1.5 sm:text-[11px] ${
+          className={`border px-2 py-1 text-[10px] font-semibold uppercase tracking-[1px] backdrop-blur-sm transition sm:px-3 sm:py-1.5 sm:text-[11px] sm:tracking-[1.1px] ${
             cutaway
-              ? 'border-sky-400/50 bg-sky-500/20 text-sky-300'
-              : 'border-white/10 bg-[#111317]/85 text-zinc-400 hover:text-zinc-100'
+              ? 'border-white bg-[#262626]/95 text-white'
+              : 'border-[#303030] bg-[#181818]/90 text-[#969696] hover:border-[#3d3d3d] hover:text-white'
           }`}
         >
           Cutaway
@@ -212,27 +206,33 @@ export function PowertrainCanvas({
           type="button"
           onClick={onToggleExploded}
           aria-pressed={exploded}
-          className={`rounded-lg border px-2 py-1 text-[10px] font-semibold backdrop-blur-md transition sm:px-2.5 sm:py-1.5 sm:text-[11px] ${
+          className={`border px-2 py-1 text-[10px] font-semibold uppercase tracking-[1px] backdrop-blur-sm transition sm:px-3 sm:py-1.5 sm:text-[11px] sm:tracking-[1.1px] ${
             exploded
-              ? 'border-amber-400/50 bg-amber-500/20 text-amber-300'
-              : 'border-white/10 bg-[#111317]/85 text-zinc-400 hover:text-zinc-100'
+              ? 'border-[#f6e500] bg-[#262626]/95 text-[#f6e500]'
+              : 'border-[#303030] bg-[#181818]/90 text-[#969696] hover:border-[#3d3d3d] hover:text-white'
           }`}
         >
           Exploded
         </button>
       </div>
 
-      {/* Bottom-left force vector legend */}
-      <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-3 rounded-lg border border-white/10 bg-[#111317]/85 px-3 py-2 text-[11px] leading-normal text-zinc-300 backdrop-blur-md">
+      {/* Bottom-left editorial force vector legend */}
+      <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-3.5 border border-[#303030] bg-[#181818]/90 px-3 py-2 text-[11px] leading-normal text-[#969696] backdrop-blur-sm sm:bottom-4 sm:left-4">
         <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
-          <span className="font-mono">
+          <span className="h-2 w-2 bg-[#03904a]" />
+          <span className="font-mono text-white">
             F<sub>t</sub> (+X)
           </span>
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-red-400 shadow-[0_0_8px_#f87171]" />
-          <span className="font-mono">
+          <span className="h-2 w-2 bg-[#4c98b9]" />
+          <span className="font-mono text-white">
+            F<sub>brake</sub> (−X)
+          </span>
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2 w-2 bg-[#f13a2c]" />
+          <span className="font-mono text-white">
             F<sub>res</sub> (−X)
           </span>
         </span>

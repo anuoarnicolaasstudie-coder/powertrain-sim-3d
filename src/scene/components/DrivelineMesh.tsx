@@ -31,6 +31,8 @@ export function DrivelineMesh({
   const fTractGroupRef = useRef<THREE.Group>(null);
   const fTractShaftRef = useRef<THREE.Mesh>(null);
   const fTractHeadRef = useRef<THREE.Mesh>(null);
+  const fTractShaftMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const fTractHeadMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const fResGroupRef = useRef<THREE.Group>(null);
   const fResShaftRef = useRef<THREE.Mesh>(null);
   const fResHeadRef = useRef<THREE.Mesh>(null);
@@ -60,14 +62,25 @@ export function DrivelineMesh({
       shaftMatRef.current.emissiveIntensity = Math.min(1, s.wheelTorqueNm / 2400) * 0.45;
     }
 
-    // Scale arrow shafts independently so arrowheads never squash or collapse shaftless
-    const fT = Math.abs(s.forces.tractiveForceN);
+    // Scale arrow shafts independently; flip F_t direction (-X) and tint cyan during regen/engine braking
+    const rawFt = s.forces.tractiveForceN;
+    const fT = Math.abs(rawFt);
     if (fTractGroupRef.current && fTractShaftRef.current && fTractHeadRef.current) {
       fTractGroupRef.current.visible = fT > 5;
+      const dir = rawFt >= 0 ? 1 : -1;
       const len = Math.min(2.1, Math.max(0.32, fT / 2600));
+      fTractGroupRef.current.position.x = (exploded ? -2.25 : -1.75) + dir * 0.35;
+      fTractGroupRef.current.rotation.y = dir > 0 ? 0 : Math.PI;
       fTractShaftRef.current.scale.set(1, len, 1);
       fTractShaftRef.current.position.x = len * 0.5;
       fTractHeadRef.current.position.x = len + 0.12;
+      if (fTractShaftMatRef.current && fTractHeadMatRef.current) {
+        const braking = rawFt < -5;
+        fTractShaftMatRef.current.color.set(braking ? '#4c98b9' : '#03904a');
+        fTractShaftMatRef.current.emissive.set(braking ? '#2c6b86' : '#026332');
+        fTractHeadMatRef.current.color.set(braking ? '#67b7d9' : '#10b981');
+        fTractHeadMatRef.current.emissive.set(braking ? '#4c98b9' : '#03904a');
+      }
     }
 
     const fR = Math.abs(s.forces.totalResistanceN);
@@ -183,19 +196,29 @@ export function DrivelineMesh({
         <WheelAssembly zPos={-1.0} wheelAngleRef={wheelAngleRef} />
       </group>
 
-      {/* Non-distorting 3D force vectors (+X tractive, -X resistance) */}
+      {/* Non-distorting 3D force vectors (F_t flips -X during regen/engine braking) */}
       <group ref={fTractGroupRef} position={[axleX + 0.35, POWERTRAIN_Y + 0.72, 0]}>
         <mesh ref={fTractShaftRef} rotation={[0, 0, -Math.PI / 2]}>
           <cylinderGeometry args={[0.032, 0.038, 1.0, 14]} />
-          <meshStandardMaterial color="#10b981" emissive="#059669" emissiveIntensity={0.55} />
+          <meshStandardMaterial
+            ref={fTractShaftMatRef}
+            color="#03904a"
+            emissive="#026332"
+            emissiveIntensity={0.5}
+          />
         </mesh>
         <mesh ref={fTractHeadRef} rotation={[0, 0, -Math.PI / 2]}>
           <coneGeometry args={[0.095, 0.24, 16]} />
-          <meshStandardMaterial color="#34d399" emissive="#10b981" emissiveIntensity={0.65} />
+          <meshStandardMaterial
+            ref={fTractHeadMatRef}
+            color="#10b981"
+            emissive="#03904a"
+            emissiveIntensity={0.6}
+          />
         </mesh>
       </group>
 
-      <group ref={fResGroupRef} position={[axleX - 0.35, POWERTRAIN_Y + 0.72, 0]}>
+      <group ref={fResGroupRef} position={[axleX - 0.35, POWERTRAIN_Y + 0.9, 0]}>
         <mesh ref={fResShaftRef} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.032, 0.038, 1.0, 14]} />
           <meshStandardMaterial color="#ef4444" emissive="#dc2626" emissiveIntensity={0.55} />
