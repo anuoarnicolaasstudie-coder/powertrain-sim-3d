@@ -62,39 +62,50 @@ export function PresetsPanel({
   };
 
   const isCustomActive = customPresets.some((p) => p.id === activePreset.id);
+  const isIce = activePreset.mode === 'ICE';
 
   return (
-    <div className="space-y-4 text-xs">
+    <div className="space-y-3.5 text-xs">
       {/* Active preset metadata */}
-      <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-900/70 p-3">
+      <div className="space-y-2.5 rounded-xl border border-white/8 bg-[#111317] p-3.5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-slate-100">{activePreset.name}</h3>
-          <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-sky-300">
+          <h3 className="text-sm font-semibold text-zinc-100">{activePreset.name}</h3>
+          <span
+            className={`rounded border px-2 py-0.5 font-mono text-[10px] font-semibold ${
+              isIce
+                ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
+                : 'border-cyan-500/40 bg-cyan-500/15 text-cyan-300'
+            }`}
+          >
             {activePreset.mode}
           </span>
         </div>
-        <p className="text-slate-400">
-          <span className="font-semibold text-slate-300">Source:</span>{' '}
+        <p className="text-zinc-400">
+          <span className="font-semibold text-zinc-300">Source:</span>{' '}
           {activePreset.sourceCitation || 'None'}
         </p>
-        <p className="text-slate-300">{activePreset.notes || 'No notes provided.'}</p>
+        <p className="leading-relaxed text-zinc-300">{activePreset.notes || 'No notes provided.'}</p>
 
-        <div className="grid grid-cols-2 gap-2 pt-2 text-[11px]">
-          <div className="rounded border border-slate-800 bg-slate-950 p-2">
-            Mass: <span className="font-mono text-slate-100">{activePreset.massKg} kg</span>
+        <div className="grid grid-cols-2 gap-2 pt-1 text-[11px]">
+          <div className="rounded-lg border border-white/6 bg-[#181b21] p-2">
+            <span className="text-zinc-500">Mass: </span>
+            <span className="font-mono tabular-nums text-zinc-100">{activePreset.massKg} kg</span>
           </div>
-          <div className="rounded border border-slate-800 bg-slate-950 p-2">
-            Wheel Radius: <span className="font-mono text-slate-100">{activePreset.wheelRadiusM} m</span>
+          <div className="rounded-lg border border-white/6 bg-[#181b21] p-2">
+            <span className="text-zinc-500">Wheel r_w: </span>
+            <span className="font-mono tabular-nums text-zinc-100">
+              {activePreset.wheelRadiusM} m
+            </span>
           </div>
-          <div className="rounded border border-slate-800 bg-slate-950 p-2">
-            Efficiency η_t:{' '}
-            <span className="font-mono text-slate-100">
+          <div className="rounded-lg border border-white/6 bg-[#181b21] p-2">
+            <span className="text-zinc-500">Eff η_t: </span>
+            <span className="font-mono tabular-nums text-zinc-100">
               {(activePreset.drivelineEfficiency * 100).toFixed(0)}%
             </span>
           </div>
-          <div className="rounded border border-slate-800 bg-slate-950 p-2">
-            RPM Range:{' '}
-            <span className="font-mono text-slate-100">
+          <div className="rounded-lg border border-white/6 bg-[#181b21] p-2">
+            <span className="text-zinc-500">RPM: </span>
+            <span className="font-mono tabular-nums text-zinc-100">
               {activePreset.idleRpm}–{activePreset.redlineRpm}
             </span>
           </div>
@@ -102,22 +113,22 @@ export function PresetsPanel({
       </div>
 
       {/* JSON Import / Export */}
-      <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-900/70 p-3">
-        <div className="font-semibold uppercase tracking-wide text-slate-400">
+      <div className="space-y-2.5 rounded-xl border border-white/8 bg-[#111317] p-3.5">
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
           Course Preset JSON Import / Export
         </div>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="rounded-md border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 font-semibold text-sky-300 hover:bg-sky-500/25"
+            className="rounded-lg border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 font-semibold text-sky-300 transition hover:bg-sky-500/25"
           >
             Import Preset JSON
           </button>
           <button
             type="button"
             onClick={handleExportActive}
-            className="rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 font-semibold text-slate-200 hover:border-slate-500"
+            className="rounded-lg border border-white/10 bg-[#181b21] px-3 py-1.5 font-semibold text-zinc-200 transition hover:border-white/20 hover:text-white"
           >
             Export Active JSON
           </button>
@@ -125,7 +136,7 @@ export function PresetsPanel({
             <button
               type="button"
               onClick={() => onDeleteCustomPreset(activePreset.id)}
-              className="rounded-md border border-red-500/40 bg-red-500/15 px-3 py-1.5 font-semibold text-red-300 hover:bg-red-500/25"
+              className="rounded-lg border border-red-500/40 bg-red-500/15 px-3 py-1.5 font-semibold text-red-300 transition hover:bg-red-500/25"
             >
               Delete Custom Preset
             </button>
@@ -141,29 +152,29 @@ export function PresetsPanel({
         />
 
         {importError && (
-          <div className="rounded border border-red-500/40 bg-red-500/10 p-2 text-red-300">
+          <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-2 text-red-300">
             Invalid preset: {importError}
           </div>
         )}
         {importSuccess && (
-          <div className="rounded border border-emerald-500/40 bg-emerald-500/10 p-2 text-emerald-300">
+          <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-2 text-emerald-300">
             {importSuccess}
           </div>
         )}
       </div>
 
       {customPresets.length > 0 && (
-        <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
-          <div className="mb-2 font-semibold uppercase tracking-wide text-slate-400">
+        <div className="rounded-xl border border-white/8 bg-[#111317] p-3.5">
+          <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
             Saved Custom Presets ({customPresets.length})
           </div>
-          <ul className="space-y-1">
+          <ul className="space-y-1.5">
             {customPresets.map((p) => (
               <li
                 key={p.id}
-                className="flex items-center justify-between rounded border border-slate-800 bg-slate-950 px-2.5 py-1.5"
+                className="flex items-center justify-between rounded-lg border border-white/6 bg-[#181b21] px-2.5 py-1.5"
               >
-                <span className="text-slate-200">
+                <span className="text-zinc-200">
                   [{p.mode}] {p.name}
                 </span>
                 <button

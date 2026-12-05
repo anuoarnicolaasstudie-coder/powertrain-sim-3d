@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import {
+  Area,
   CartesianGrid,
   ComposedChart,
   Legend,
-  Line,
   ReferenceDot,
   ReferenceLine,
   ResponsiveContainer,
@@ -50,89 +50,112 @@ export function PerformanceChart({ preset, simState }: PerformanceChartProps) {
   const currentPowerKw = simState.enginePowerW / 1000;
 
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-2.5">
-          <div className="text-[11px] text-slate-400">Engine Speed</div>
-          <div className="font-mono text-sm font-semibold text-slate-100">
-            {simState.engineRpm.toFixed(0)} RPM
+    <div className="space-y-3.5">
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded-xl border border-white/8 bg-[#111317] p-2.5">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+            Engine Speed
+          </div>
+          <div className="font-mono text-sm font-semibold tabular-nums text-zinc-100">
+            {simState.engineRpm.toFixed(0)} <span className="text-[11px] text-zinc-500">RPM</span>
           </div>
         </div>
-        <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-2.5">
-          <div className="text-[11px] text-slate-400">Torque Tₑ</div>
-          <div className="font-mono text-sm font-semibold text-sky-300">
-            {currentTorque.toFixed(1)} N·m
+        <div className="rounded-xl border border-white/8 bg-[#111317] p-2.5">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+            Torque Tₑ
+          </div>
+          <div className="font-mono text-sm font-semibold tabular-nums text-sky-300">
+            {currentTorque.toFixed(1)} <span className="text-[11px] text-zinc-500">N·m</span>
           </div>
         </div>
-        <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-2.5">
-          <div className="text-[11px] text-slate-400">Power Pₑ</div>
-          <div className="font-mono text-sm font-semibold text-amber-300">
-            {currentPowerKw.toFixed(1)} kW
+        <div className="rounded-xl border border-white/8 bg-[#111317] p-2.5">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+            Power Pₑ
+          </div>
+          <div className="font-mono text-sm font-semibold tabular-nums text-amber-300">
+            {currentPowerKw.toFixed(1)} <span className="text-[11px] text-zinc-500">kW</span>
           </div>
         </div>
-        <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-2.5">
-          <div className="text-[11px] text-slate-400">Road Speed</div>
-          <div className="font-mono text-sm font-semibold text-emerald-300">
-            {(simState.speedMs * 3.6).toFixed(1)} km/h
+        <div className="rounded-xl border border-white/8 bg-[#111317] p-2.5">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+            Road Speed
+          </div>
+          <div className="font-mono text-sm font-semibold tabular-nums text-emerald-300">
+            {(simState.speedMs * 3.6).toFixed(1)}{' '}
+            <span className="text-[11px] text-zinc-500">km/h</span>
           </div>
         </div>
       </div>
 
-      <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
-        <div className="mb-2 text-xs font-semibold text-slate-300">
-          Full-Throttle Torque & Power Envelope vs. Live Operating Point
+      <div className="rounded-xl border border-white/8 bg-[#111317] p-3">
+        <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+          Dyno Torque & Power Envelope vs. Operating Point
         </div>
         <div className="h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={curveData} margin={{ top: 10, right: 12, bottom: 8, left: 0 }}>
-              <CartesianGrid stroke="#1e293b" strokeDasharray="3 3" />
+            <ComposedChart data={curveData} margin={{ top: 10, right: 8, bottom: 8, left: -4 }}>
+              <defs>
+                <linearGradient id="torqueGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.32} />
+                  <stop offset="95%" stopColor="#38bdf8" stopOpacity={0.0} />
+                </linearGradient>
+                <linearGradient id="powerGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.28} />
+                  <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.0} />
+                </linearGradient>
+              </defs>
+
+              <CartesianGrid stroke="#1f232c" strokeDasharray="3 3" />
               <XAxis
                 dataKey="rpm"
                 type="number"
                 domain={[preset.mode === 'EV' ? 0 : preset.idleRpm, preset.redlineRpm]}
-                tick={{ fill: '#94a3b8', fontSize: 11 }}
-                stroke="#475569"
+                tick={{ fill: '#71717a', fontSize: 10, fontFamily: 'JetBrains Mono' }}
+                stroke="#272b35"
               />
               <YAxis
                 yAxisId="torque"
-                tick={{ fill: '#38bdf8', fontSize: 11 }}
+                tick={{ fill: '#38bdf8', fontSize: 10, fontFamily: 'JetBrains Mono' }}
                 stroke="#38bdf8"
                 width={42}
               />
               <YAxis
                 yAxisId="power"
                 orientation="right"
-                tick={{ fill: '#fbbf24', fontSize: 11 }}
-                stroke="#fbbf24"
-                width={42}
+                tick={{ fill: '#f59e0b', fontSize: 10, fontFamily: 'JetBrains Mono' }}
+                stroke="#f59e0b"
+                width={40}
               />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: '#0f172a',
-                  border: '1px solid #334155',
-                  borderRadius: '0.5rem',
-                  fontSize: '12px',
+                  backgroundColor: '#0e1015',
+                  border: '1px solid rgba(255,255,255,0.12)',
+                  borderRadius: '0.625rem',
+                  fontSize: '11px',
+                  fontFamily: 'JetBrains Mono',
                 }}
               />
-              <Legend wrapperStyle={{ fontSize: '12px' }} />
+              <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '6px' }} />
 
-              <Line
+              <Area
                 yAxisId="torque"
                 type="monotone"
                 dataKey="torqueNm"
                 name="Max Torque (N·m)"
                 stroke="#38bdf8"
                 strokeWidth={2}
+                fill="url(#torqueGrad)"
                 dot={false}
                 isAnimationActive={false}
               />
-              <Line
+              <Area
                 yAxisId="power"
                 type="monotone"
                 dataKey="powerKw"
                 name="Max Power (kW)"
-                stroke="#fbbf24"
+                stroke="#f59e0b"
                 strokeWidth={2}
+                fill="url(#powerGrad)"
                 dot={false}
                 isAnimationActive={false}
               />
@@ -140,7 +163,7 @@ export function PerformanceChart({ preset, simState }: PerformanceChartProps) {
               <ReferenceLine
                 x={currentRpm}
                 yAxisId="torque"
-                stroke="#22c55e"
+                stroke="#34d399"
                 strokeDasharray="4 4"
               />
               <ReferenceDot
@@ -157,7 +180,7 @@ export function PerformanceChart({ preset, simState }: PerformanceChartProps) {
                 y={currentPowerKw}
                 yAxisId="power"
                 r={5}
-                fill="#fbbf24"
+                fill="#f59e0b"
                 stroke="#ffffff"
                 strokeWidth={1.5}
               />

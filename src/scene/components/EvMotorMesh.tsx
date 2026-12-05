@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { SimState } from '../../types/powertrain';
@@ -13,6 +13,9 @@ interface EvMotorMeshProps {
   peakTorqueNm: number;
 }
 
+const HAIRPIN_ANGLES = Array.from({ length: 18 }, (_, i) => (i * Math.PI * 2) / 18);
+const MAGNET_POLES = [0, 1, 2, 3, 4, 5].map((i) => (i * Math.PI) / 3);
+
 export function EvMotorMesh({
   simStateRef,
   timeScale,
@@ -24,6 +27,25 @@ export function EvMotorMesh({
   const rotorAngleRef = useRef(0);
   const rotorGroupRef = useRef<THREE.Group>(null);
   const rotorMatRef = useRef<THREE.MeshStandardMaterial>(null);
+
+  // Twin HV orange bus cables linking top inverter box to stator terminal block
+  const hvCableGeos = useMemo(() => {
+    const c1 = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.26, 0.48, 0.12),
+      new THREE.Vector3(0.42, 0.44, 0.24),
+      new THREE.Vector3(0.36, 0.24, 0.34),
+      new THREE.Vector3(0.22, 0.12, 0.36),
+    ]);
+    const c2 = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.26, 0.48, -0.12),
+      new THREE.Vector3(0.42, 0.44, -0.24),
+      new THREE.Vector3(0.36, 0.24, -0.34),
+      new THREE.Vector3(0.22, 0.12, -0.36),
+    ]);
+    return [new THREE.TubeGeometry(c1, 20, 0.024, 10, false), new THREE.TubeGeometry(c2, 20, 0.024, 10, false)];
+  }, []);
+
+  useEffect(() => () => hvCableGeos.forEach((g) => g.dispose()), [hvCableGeos]);
 
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
@@ -43,80 +65,121 @@ export function EvMotorMesh({
 
     if (rotorMatRef.current) {
       const loadRatio = Math.min(1, s.engineTorqueNm / Math.max(1, peakTorqueNm));
-      // Shift from cool cyan at zero load to warm amber/orange under peak torque
-      rotorMatRef.current.emissive.setHSL(0.55 - loadRatio * 0.48, 0.9, 0.45);
-      rotorMatRef.current.emissiveIntensity = 0.25 + loadRatio * 1.15;
+      rotorMatRef.current.emissive.setHSL(0.54 - loadRatio * 0.46, 0.92, 0.48);
+      rotorMatRef.current.emissiveIntensity = 0.28 + loadRatio * 1.4;
     }
   });
 
   return (
     <group position={[positionX, 0.45, 0]}>
-      {/* Ribbed outer stator housing */}
+      {/* Ribbed cast stator housing */}
       <mesh rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.38, 0.38, 0.98, 28]} />
+        <cylinderGeometry args={[0.38, 0.38, 1.0, 32]} />
         <meshStandardMaterial
-          color="#1e293b"
-          metalness={0.7}
-          roughness={0.3}
+          color="#272b33"
+          metalness={0.82}
+          roughness={0.28}
           transparent={cutaway}
-          opacity={cutaway ? 0.28 : 0.92}
+          opacity={cutaway ? 0.24 : 0.94}
           depthWrite={!cutaway}
         />
       </mesh>
 
-      {/* Cooling fins */}
-      {[-0.36, -0.18, 0, 0.18, 0.36].map((fx, idx) => (
+      {/* Radial cooling fins */}
+      {[-0.38, -0.25, -0.12, 0, 0.12, 0.25, 0.38].map((fx, idx) => (
         <mesh key={`fin-${idx}`} position={[fx, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.42, 0.42, 0.03, 28]} />
+          <cylinderGeometry args={[0.425, 0.425, 0.022, 32]} />
           <meshStandardMaterial
-            color="#334155"
-            metalness={0.75}
-            roughness={0.3}
+            color="#3f4654"
+            metalness={0.84}
+            roughness={0.28}
             transparent={cutaway}
-            opacity={cutaway ? 0.35 : 0.9}
+            opacity={cutaway ? 0.3 : 0.92}
           />
         </mesh>
       ))}
 
-      {/* Copper stator end windings */}
-      {[-0.44, 0.44].map((wx, idx) => (
-        <mesh key={`coil-${idx}`} position={[wx, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-          <torusGeometry args={[0.28, 0.055, 12, 24]} />
-          <meshStandardMaterial color="#d97706" metalness={0.85} roughness={0.25} />
+      {/* Lower mounting brackets */}
+      {[-0.28, 0.28].map((bx, idx) => (
+        <mesh key={`mount-${idx}`} position={[bx, -0.37, 0]} receiveShadow>
+          <boxGeometry args={[0.14, 0.12, 0.62]} />
+          <meshStandardMaterial color="#181b21" metalness={0.75} roughness={0.4} />
         </mesh>
       ))}
 
-      {/* Spinning rotor core & magnet bars */}
+      {/* Top-mounted power electronics inverter module */}
+      <group position={[0, 0.5, 0]}>
+        <mesh castShadow>
+          <boxGeometry args={[0.66, 0.2, 0.44]} />
+          <meshStandardMaterial color="#3f4654" metalness={0.84} roughness={0.26} />
+        </mesh>
+        {[-0.24, -0.12, 0, 0.12, 0.24].map((rx, idx) => (
+          <mesh key={`inv-rib-${idx}`} position={[rx, 0.11, 0]}>
+            <boxGeometry args={[0.025, 0.024, 0.4]} />
+            <meshStandardMaterial color="#71717a" metalness={0.88} roughness={0.22} />
+          </mesh>
+        ))}
+        {/* HV orange warning badge */}
+        <mesh position={[0, 0.105, 0.16]}>
+          <boxGeometry args={[0.18, 0.01, 0.05]} />
+          <meshStandardMaterial color="#f97316" roughness={0.35} />
+        </mesh>
+      </group>
+
+      {/* Twin HV orange bus cables */}
+      {hvCableGeos.map((geo, idx) => (
+        <mesh key={`hv-${idx}`} geometry={geo} castShadow>
+          <meshStandardMaterial color="#f97316" metalness={0.2} roughness={0.38} />
+        </mesh>
+      ))}
+
+      {/* Segmented copper hairpin end-windings */}
+      {[-0.45, 0.45].map((wx, endIdx) => (
+        <group key={`hairpin-end-${endIdx}`} position={[wx, 0, 0]}>
+          {HAIRPIN_ANGLES.map((a, segIdx) => (
+            <mesh
+              key={`hp-${segIdx}`}
+              position={[0, 0.285 * Math.cos(a), 0.285 * Math.sin(a)]}
+              rotation={[a + 0.35, 0, 0.2]}
+            >
+              <boxGeometry args={[0.08, 0.026, 0.048]} />
+              <meshStandardMaterial color="#d97706" metalness={0.9} roughness={0.22} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+
+      {/* Spinning IPM laminated rotor core with V-shaped magnet poles */}
       <group ref={rotorGroupRef}>
         <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
-          <cylinderGeometry args={[0.21, 0.21, 0.82, 24]} />
+          <cylinderGeometry args={[0.215, 0.215, 0.84, 28]} />
           <meshStandardMaterial
             ref={rotorMatRef}
             color="#0ea5e9"
             emissive="#0284c7"
-            emissiveIntensity={0.4}
-            metalness={0.75}
-            roughness={0.25}
+            emissiveIntensity={0.45}
+            metalness={0.82}
+            roughness={0.22}
           />
         </mesh>
-        {[0, 1, 2, 3, 4, 5].map((i) => {
-          const angle = (i * Math.PI) / 3;
-          return (
-            <mesh
-              key={`bar-${i}`}
-              position={[0, 0.215 * Math.cos(angle), 0.215 * Math.sin(angle)]}
-              rotation={[angle, 0, 0]}
-            >
-              <boxGeometry args={[0.78, 0.035, 0.05]} />
-              <meshStandardMaterial color="#f8fafc" metalness={0.8} roughness={0.2} />
-            </mesh>
-          );
-        })}
 
-        {/* Output shaft */}
-        <mesh position={[-0.6, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.055, 0.055, 0.45, 16]} />
-          <meshStandardMaterial color="#cbd5e1" metalness={0.9} roughness={0.2} />
+        {MAGNET_POLES.map((a, idx) => (
+          <group key={`pole-${idx}`} rotation={[a, 0, 0]}>
+            <mesh position={[0, 0.21, 0.028]} rotation={[0.4, 0, 0]}>
+              <boxGeometry args={[0.8, 0.018, 0.045]} />
+              <meshStandardMaterial color="#f8fafc" metalness={0.9} roughness={0.18} />
+            </mesh>
+            <mesh position={[0, 0.21, -0.028]} rotation={[-0.4, 0, 0]}>
+              <boxGeometry args={[0.8, 0.018, 0.045]} />
+              <meshStandardMaterial color="#f8fafc" metalness={0.9} roughness={0.18} />
+            </mesh>
+          </group>
+        ))}
+
+        {/* Rotor output shaft */}
+        <mesh position={[-0.62, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.055, 0.055, 0.48, 18]} />
+          <meshStandardMaterial color="#d4d4d8" metalness={0.92} roughness={0.18} />
         </mesh>
       </group>
     </group>

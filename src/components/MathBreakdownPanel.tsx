@@ -44,12 +44,12 @@ export function MathBreakdownPanel({ preset, inputs, simState }: MathBreakdownPa
       {(simState.clutchSlipping || simState.revLimited) && (
         <div className="flex flex-wrap gap-2">
           {simState.clutchSlipping && (
-            <span className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 font-semibold text-amber-300">
-              Launch Clutch Slipping (N held at idle {preset.idleRpm} RPM)
+            <span className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 font-mono text-[11px] font-semibold text-amber-300">
+              Launch Clutch Slipping (N = {preset.idleRpm} RPM)
             </span>
           )}
           {simState.revLimited && (
-            <span className="rounded-md border border-red-500/40 bg-red-500/15 px-2.5 py-1 font-semibold text-red-300">
+            <span className="rounded-lg border border-red-500/40 bg-red-500/15 px-2.5 py-1 font-mono text-[11px] font-semibold text-red-300">
               Redline Rev-Limiter Active (Tₑ = 0 N·m)
             </span>
           )}
@@ -57,26 +57,29 @@ export function MathBreakdownPanel({ preset, inputs, simState }: MathBreakdownPa
       )}
 
       {/* Live SI Symbol Table */}
-      <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
-        <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-          Live SI State Vector (g = {GRAVITY_MS2} m/s², ρ = {AIR_DENSITY_KGM3} kg/m³)
+      <div className="rounded-xl border border-white/8 bg-[#111317] p-3">
+        <div className="mb-2.5 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+          <span>Live SI State Vector</span>
+          <span className="font-mono text-zinc-500">
+            g={GRAVITY_MS2} · ρ={AIR_DENSITY_KGM3}
+          </span>
         </div>
         <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
           {symbols.map(([sym, val, unit]) => (
-            <div key={sym} className="rounded border border-slate-800/90 bg-slate-950/80 px-2 py-1.5">
-              <div className="text-[10px] text-slate-400">{sym}</div>
-              <div className="font-mono text-xs font-semibold text-slate-100">
-                {val} <span className="text-[10px] font-normal text-slate-400">{unit}</span>
+            <div key={sym} className="rounded-lg border border-white/6 bg-[#181b21] px-2 py-1.5">
+              <div className="font-mono text-[10px] text-zinc-400">{sym}</div>
+              <div className="font-mono text-xs font-semibold tabular-nums text-zinc-100">
+                {val} <span className="text-[10px] font-normal text-zinc-500">{unit}</span>
               </div>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Engine Speed & Power */}
-      <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3 space-y-1">
-        <div className="text-[11px] font-semibold uppercase tracking-wide text-sky-400">
-          1. Power Unit Angular Speed & Mechanical Power
+      {/* Stage 1: Power Unit */}
+      <div className="space-y-1 rounded-xl border border-white/8 border-l-2 border-l-sky-400 bg-[#111317] p-3">
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-sky-400">
+          1. Power Unit Angular Speed & Power
         </div>
         <KaTeXBlock
           tex={`\\omega_e = \\frac{2\\pi N}{60} = \\frac{2\\pi (${simState.engineRpm.toFixed(0)})}{60} = ${simState.engineOmegaRadS.toFixed(2)}\\;\\text{rad/s}`}
@@ -86,9 +89,9 @@ export function MathBreakdownPanel({ preset, inputs, simState }: MathBreakdownPa
         />
       </div>
 
-      {/* Driveline & Tractive Force */}
-      <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3 space-y-1">
-        <div className="text-[11px] font-semibold uppercase tracking-wide text-emerald-400">
+      {/* Stage 2: Driveline & Tractive Force */}
+      <div className="space-y-1 rounded-xl border border-white/8 border-l-2 border-l-emerald-400 bg-[#111317] p-3">
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
           2. Driveline Multiplication & Tractive Force
         </div>
         <KaTeXBlock
@@ -102,9 +105,9 @@ export function MathBreakdownPanel({ preset, inputs, simState }: MathBreakdownPa
         />
       </div>
 
-      {/* Resistance & Net Acceleration */}
-      <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3 space-y-1">
-        <div className="text-[11px] font-semibold uppercase tracking-wide text-rose-400">
+      {/* Stage 3: Resistive Forces & Acceleration */}
+      <div className="space-y-1 rounded-xl border border-white/8 border-l-2 border-l-rose-400 bg-[#111317] p-3">
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-rose-400">
           3. Resistive Forces & Longitudinal Acceleration
         </div>
         <KaTeXBlock

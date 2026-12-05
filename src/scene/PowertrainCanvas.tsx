@@ -1,8 +1,10 @@
-import { useRef } from 'react';
-import { Canvas } from '@react-three/fiber';
-import { Grid, OrbitControls } from '@react-three/drei';
+import { useRef, useState } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { OrbitControls } from '@react-three/drei';
+import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { PowertrainMode, SimState } from '../types/powertrain';
+import { StudioLighting } from './components/StudioLighting';
 import { IceEngineMesh } from './components/IceEngineMesh';
 import { EvMotorMesh } from './components/EvMotorMesh';
 import { DrivelineMesh } from './components/DrivelineMesh';
@@ -20,7 +22,79 @@ interface PowertrainCanvasProps {
   onToggleExploded: () => void;
 }
 
-const DEFAULT_CAMERA_POS: [number, number, number] = [4.8, 2.8, 5.4];
+type CameraPresetId = 'iso' | 'engine' | 'gearbox' | 'axle';
+
+interface CameraGoal {
+  pos: THREE.Vector3;
+  target: THREE.Vector3;
+}
+
+const PRESET_LABELS: Array<[CameraPresetId, string]> = [
+  ['iso', 'Iso'],
+  ['engine', 'Engine'],
+  ['gearbox', 'Gearbox'],
+  ['axle', 'Axle'],
+];
+
+function getPresetGoal(id: CameraPresetId, exploded: boolean): CameraGoal {
+  const dx = exploded ? 0.75 : 0;
+  switch (id) {
+    case 'engine':
+      return {
+        pos: new THREE.Vector3(3.25 + dx, 1.5, 2.05),
+        target: new THREE.Vector3(1.75 + dx, 0.65, 0),
+      };
+    case 'gearbox':
+      return {
+        pos: new THREE.Vector3(1.35 + dx * 0.35, 1.15, 2.05),
+        target: new THREE.Vector3(0.55 + dx * 0.35, 0.32, 0),
+      };
+    case 'axle':
+      return {
+        pos: new THREE.Vector3(-2.75 - dx, 1.25, 2.55),
+        target: new THREE.Vector3(-1.75 - dx, 0.42, 0),
+      };
+    case 'iso':
+    default:
+      return {
+        pos: new THREE.Vector3(4.8, 2.7, 5.2),
+        target: new THREE.Vector3(0, 0.45, 0),
+      };
+  }
+}
+
+function CameraRig({
+  goalRef,
+  controlsRef,
+}: {
+  goalRef: React.MutableRefObject<CameraGoal | null>;
+  controlsRef: React.MutableRefObject<OrbitControlsImpl | null>;
+}) {
+  const { camera } = useThree();
+
+  useFrame((_, rawDelta) => {
+    const goal = goalRef.current;
+    const ctrl = controlsRef.current;
+    if (!goal || !ctrl) return;
+
+    const alpha = 1 - Math.exp(-Math.min(rawDelta, 0.05) * 8);
+    camera.position.lerp(goal.pos, alpha);
+    ctrl.target.lerp(goal.target, alpha);
+    ctrl.update();
+
+    if (
+      camera.position.distanceTo(goal.pos) < 0.02 &&
+      ctrl.target.distanceTo(goal.target) < 0.02
+    ) {
+      camera.position.copy(goal.pos);
+      ctrl.target.copy(goal.target);
+      ctrl.update();
+      goalRef.current = null;
+    }
+  });
+
+  return null;
+}
 
 export function PowertrainCanvas({
   simStateRef,
@@ -35,39 +109,30 @@ export function PowertrainCanvas({
   onToggleExploded,
 }: PowertrainCanvasProps) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
+  const cameraGoalRef = useRef<CameraGoal | null>(null);
+  const [activeCam, setActiveCam] = useState<CameraPresetId>('iso');
+
   const engineX = exploded ? 2.5 : 1.75;
 
-  const handleResetCamera = () => {
-    const ctrl = controlsRef.current;
-    if (!ctrl) return;
-    ctrl.object.position.set(...DEFAULT_CAMERA_POS);
-    ctrl.target.set(0, 0.4, 0);
-    ctrl.update();
+  const handleSelectCamera = (id: CameraPresetId) => {
+    setActiveCam(id);
+    cameraGoalRef.current = getPresetGoal(id, exploded);
   };
 
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
+    <div className="relative h-full w-full overflow-hidden bg-[#090a0c]">
       <Canvas
         shadows
         dpr={[1, 2]}
-        camera={{ position: DEFAULT_CAMERA_POS, fov: 42, near: 0.1, far: 100 }}
+        gl={{
+          antialias: true,
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.15,
+        }}
+        camera={{ position: [4.8, 2.7, 5.2], fov: 40, near: 0.1, far: 100 }}
       >
-        <color attach="background" args={['#020617']} />
-        <ambientLight intensity={0.55} />
-        <directionalLight position={[6, 8, 6]} intensity={1.35} castShadow />
-        <directionalLight position={[-5, 4, -5]} intensity={0.45} color="#38bdf8" />
-
-        <Grid
-          position={[0, 0, 0]}
-          args={[16, 16]}
-          cellSize={0.5}
-          cellThickness={0.5}
-          cellColor="#1e293b"
-          sectionSize={2}
-          sectionThickness={1}
-          sectionColor="#334155"
-          fadeDistance={18}
-        />
+        <color attach="background" args={['#090a0c']} />
+        <StudioLighting />
 
         {mode === 'ICE' ? (
           <IceEngineMesh
@@ -97,59 +162,75 @@ export function PowertrainCanvas({
           gearRatio={gearRatio}
         />
 
+        <CameraRig goalRef={cameraGoalRef} controlsRef={controlsRef} />
         <OrbitControls
           ref={controlsRef}
           makeDefault
-          target={[0, 0.4, 0]}
-          minDistance={2.4}
+          target={[0, 0.45, 0]}
+          minDistance={1.8}
           maxDistance={14}
+          maxPolarAngle={Math.PI / 2 - 0.04}
+          onStart={() => {
+            cameraGoalRef.current = null;
+          }}
         />
       </Canvas>
 
-      {/* Top-left view toggles */}
-      <div className="pointer-events-auto absolute top-3 left-3 flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={handleResetCamera}
-          className="rounded-lg border border-slate-700 bg-slate-900/85 px-2.5 py-1.5 text-xs font-medium text-slate-200 backdrop-blur hover:border-sky-500 hover:text-white"
-        >
-          Reset Camera
-        </button>
+      {/* Top-left floating glassmorphic camera & view controls */}
+      <div className="pointer-events-auto absolute top-3 left-3 flex flex-wrap items-center gap-2">
+        <div className="inline-flex items-center rounded-lg border border-white/10 bg-[#111317]/85 p-0.5 backdrop-blur-md">
+          {PRESET_LABELS.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => handleSelectCamera(id)}
+              className={`rounded-md px-2.5 py-1 text-[11px] font-semibold tracking-wide transition ${
+                activeCam === id
+                  ? 'bg-white/15 text-white'
+                  : 'text-zinc-400 hover:text-zinc-100'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
         <button
           type="button"
           onClick={onToggleCutaway}
           aria-pressed={cutaway}
-          className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium backdrop-blur transition ${
+          className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold backdrop-blur-md transition ${
             cutaway
-              ? 'border-sky-500 bg-sky-500/20 text-sky-300'
-              : 'border-slate-700 bg-slate-900/85 text-slate-300 hover:border-slate-500'
+              ? 'border-sky-400/50 bg-sky-500/20 text-sky-300'
+              : 'border-white/10 bg-[#111317]/85 text-zinc-400 hover:text-zinc-100'
           }`}
         >
           Cutaway {cutaway ? 'On' : 'Off'}
         </button>
+
         <button
           type="button"
           onClick={onToggleExploded}
           aria-pressed={exploded}
-          className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium backdrop-blur transition ${
+          className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold backdrop-blur-md transition ${
             exploded
-              ? 'border-amber-500 bg-amber-500/20 text-amber-300'
-              : 'border-slate-700 bg-slate-900/85 text-slate-300 hover:border-slate-500'
+              ? 'border-amber-400/50 bg-amber-500/20 text-amber-300'
+              : 'border-white/10 bg-[#111317]/85 text-zinc-400 hover:text-zinc-100'
           }`}
         >
           Exploded {exploded ? 'On' : 'Off'}
         </button>
       </div>
 
-      {/* Bottom-left legend */}
-      <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-3 rounded-lg border border-slate-800 bg-slate-900/85 px-3 py-1.5 text-xs text-slate-300 backdrop-blur">
+      {/* Bottom-left force vector legend */}
+      <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-3 rounded-lg border border-white/10 bg-[#111317]/80 px-3 py-1.5 text-[11px] text-zinc-300 backdrop-blur-md">
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-green-400" />
-          <span>Tractive Force (Fₜ → +X)</span>
+          <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
+          <span className="font-mono">Fₜ (+X)</span>
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-red-400" />
-          <span>Resistance (Fᵣₑₛ → −X)</span>
+          <span className="h-2 w-2 rounded-full bg-red-400 shadow-[0_0_8px_#f87171]" />
+          <span className="font-mono">Fᵣₑₛ (−X)</span>
         </span>
       </div>
     </div>

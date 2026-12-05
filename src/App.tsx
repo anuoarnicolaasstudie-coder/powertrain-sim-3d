@@ -93,18 +93,15 @@ export default function App() {
     return () => cancelAnimationFrame(rafId);
   }, []);
 
-  const switchToPreset = useCallback(
-    (nextPreset: VehiclePreset) => {
-      speedRef.current = 0;
-      setActivePresetId(nextPreset.id);
-      setInputs((prev) => ({
-        ...prev,
-        gearIndex: Math.min(prev.gearIndex, Math.max(0, nextPreset.gearRatios.length - 1)),
-        overrides: undefined,
-      }));
-    },
-    [],
-  );
+  const switchToPreset = useCallback((nextPreset: VehiclePreset) => {
+    speedRef.current = 0;
+    setActivePresetId(nextPreset.id);
+    setInputs((prev) => ({
+      ...prev,
+      gearIndex: Math.min(prev.gearIndex, Math.max(0, nextPreset.gearRatios.length - 1)),
+      overrides: undefined,
+    }));
+  }, []);
 
   const handleSelectPreset = (id: string) => {
     const found = allPresets.find((p) => p.id === id);
@@ -135,9 +132,7 @@ export default function App() {
     const updated = customPresets.filter((p) => p.id !== id);
     setCustomPresets(updated);
     saveCustomPresets(updated);
-    if (activePresetId === id) {
-      switchToPreset(BUILT_IN_PRESETS[0]);
-    }
+    if (activePresetId === id) switchToPreset(BUILT_IN_PRESETS[0]);
   };
 
   const peakTorqueNm = useMemo(
@@ -146,12 +141,12 @@ export default function App() {
   );
 
   return (
-    <div className="flex h-screen flex-col bg-slate-950 text-slate-100">
+    <div className="flex h-screen flex-col bg-[#090a0c] text-zinc-100">
       <TelemetryHeader activePreset={activePreset} hudState={hudState} />
 
-      {/* Main responsive split layout */}
-      <main className="grid min-h-0 flex-1 grid-cols-1 gap-3 p-3 lg:grid-cols-[1.25fr_1fr]">
-        <section className="min-h-[300px] lg:min-h-0">
+      {/* Edge-to-edge full-bleed 3D workbench + right inspector dock */}
+      <main className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <section className="relative min-h-[320px] flex-1 lg:min-h-0">
           <PowertrainCanvas
             simStateRef={simStateRef}
             mode={activePreset.mode}
@@ -166,30 +161,33 @@ export default function App() {
           />
         </section>
 
-        <section className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-900/50">
-          <nav className="grid grid-cols-4 border-b border-slate-800 bg-slate-900/90 text-xs font-semibold">
-            {([
-              ['controls', 'Controls'],
-              ['math', 'Math'],
-              ['charts', 'Charts'],
-              ['presets', 'Presets'],
-            ] as const).map(([tabId, label]) => (
-              <button
-                key={tabId}
-                type="button"
-                onClick={() => setActiveTab(tabId)}
-                className={`border-b-2 py-2.5 transition ${
-                  activeTab === tabId
-                    ? 'border-sky-400 bg-slate-800/60 text-sky-300'
-                    : 'border-transparent text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
+        <aside className="flex min-h-0 w-full flex-col border-t border-white/10 bg-[#0d0f13] lg:w-[420px] lg:border-t-0 lg:border-l xl:w-[440px]">
+          {/* Segmented pill tab navigation */}
+          <div className="border-b border-white/10 p-2.5">
+            <nav className="grid grid-cols-4 gap-1 rounded-lg border border-white/8 bg-[#090a0c] p-1 text-xs font-semibold">
+              {([
+                ['controls', 'Controls'],
+                ['math', 'Math'],
+                ['charts', 'Charts'],
+                ['presets', 'Presets'],
+              ] as const).map(([tabId, label]) => (
+                <button
+                  key={tabId}
+                  type="button"
+                  onClick={() => setActiveTab(tabId)}
+                  className={`rounded-md py-1.5 transition ${
+                    activeTab === tabId
+                      ? 'bg-[#181b21] text-white shadow-sm ring-1 ring-white/10'
+                      : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
+          </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto p-3">
+          <div className="min-h-0 flex-1 overflow-y-auto p-3.5">
             {activeTab === 'controls' && (
               <ControlPanel
                 presets={allPresets}
@@ -221,7 +219,7 @@ export default function App() {
               />
             )}
           </div>
-        </section>
+        </aside>
       </main>
     </div>
   );
