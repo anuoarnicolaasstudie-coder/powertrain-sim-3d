@@ -37,28 +37,28 @@ const PRESET_LABELS: Array<[CameraPresetId, string]> = [
 ];
 
 function getPresetGoal(id: CameraPresetId, exploded: boolean): CameraGoal {
-  const dx = exploded ? 0.75 : 0;
+  const dx = exploded ? 0.45 : 0;
   switch (id) {
     case 'engine':
       return {
-        pos: new THREE.Vector3(3.25 + dx, 1.5, 2.05),
-        target: new THREE.Vector3(1.75 + dx, 0.65, 0),
+        pos: new THREE.Vector3(3.45 + dx, 1.85, 2.35),
+        target: new THREE.Vector3(1.75 + dx, 0.88, 0),
       };
     case 'gearbox':
       return {
-        pos: new THREE.Vector3(1.35 + dx * 0.35, 1.15, 2.05),
-        target: new THREE.Vector3(0.55 + dx * 0.35, 0.32, 0),
+        pos: new THREE.Vector3(1.45 + dx * 0.35, 1.4, 2.25),
+        target: new THREE.Vector3(0.55 + dx * 0.35, 0.58, 0),
       };
     case 'axle':
       return {
-        pos: new THREE.Vector3(-2.75 - dx, 1.25, 2.55),
-        target: new THREE.Vector3(-1.75 - dx, 0.42, 0),
+        pos: new THREE.Vector3(-3.75 - dx, 2.05, 2.95),
+        target: new THREE.Vector3(-1.75 - dx, 0.48, 0),
       };
     case 'iso':
     default:
       return {
-        pos: new THREE.Vector3(4.8, 2.7, 5.2),
-        target: new THREE.Vector3(0, 0.45, 0),
+        pos: new THREE.Vector3(5.5, 3.2, 5.9),
+        target: new THREE.Vector3(0, 0.62, 0),
       };
   }
 }
@@ -112,7 +112,7 @@ export function PowertrainCanvas({
   const cameraGoalRef = useRef<CameraGoal | null>(null);
   const [activeCam, setActiveCam] = useState<CameraPresetId>('iso');
 
-  const engineX = exploded ? 2.5 : 1.75;
+  const engineX = exploded ? 2.2 : 1.75;
 
   const handleSelectCamera = (id: CameraPresetId) => {
     setActiveCam(id);
@@ -129,7 +129,7 @@ export function PowertrainCanvas({
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.15,
         }}
-        camera={{ position: [4.8, 2.7, 5.2], fov: 40, near: 0.1, far: 100 }}
+        camera={{ position: [5.5, 3.2, 5.9], fov: 40, near: 0.1, far: 100 }}
       >
         <color attach="background" args={['#090a0c']} />
         <StudioLighting />
@@ -166,7 +166,7 @@ export function PowertrainCanvas({
         <OrbitControls
           ref={controlsRef}
           makeDefault
-          target={[0, 0.45, 0]}
+          target={[0, 0.62, 0]}
           minDistance={1.8}
           maxDistance={14}
           maxPolarAngle={Math.PI / 2 - 0.04}
@@ -176,15 +176,15 @@ export function PowertrainCanvas({
         />
       </Canvas>
 
-      {/* Top-left floating glassmorphic camera & view controls */}
-      <div className="pointer-events-auto absolute top-3 left-3 flex flex-wrap items-center gap-2">
+      {/* Top-left floating glassmorphic camera & view controls (single-row even on 390px mobile) */}
+      <div className="pointer-events-auto absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center gap-1.5 sm:top-3 sm:left-3 sm:gap-2">
         <div className="inline-flex items-center rounded-lg border border-white/10 bg-[#111317]/85 p-0.5 backdrop-blur-md">
           {PRESET_LABELS.map(([id, label]) => (
             <button
               key={id}
               type="button"
               onClick={() => handleSelectCamera(id)}
-              className={`rounded-md px-2.5 py-1 text-[11px] font-semibold tracking-wide transition ${
+              className={`rounded-md px-2 py-1 text-[10px] font-semibold tracking-wide transition sm:px-2.5 sm:text-[11px] ${
                 activeCam === id
                   ? 'bg-white/15 text-white'
                   : 'text-zinc-400 hover:text-zinc-100'
@@ -199,38 +199,42 @@ export function PowertrainCanvas({
           type="button"
           onClick={onToggleCutaway}
           aria-pressed={cutaway}
-          className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold backdrop-blur-md transition ${
+          className={`rounded-lg border px-2 py-1 text-[10px] font-semibold backdrop-blur-md transition sm:px-2.5 sm:py-1.5 sm:text-[11px] ${
             cutaway
               ? 'border-sky-400/50 bg-sky-500/20 text-sky-300'
               : 'border-white/10 bg-[#111317]/85 text-zinc-400 hover:text-zinc-100'
           }`}
         >
-          Cutaway {cutaway ? 'On' : 'Off'}
+          Cutaway
         </button>
 
         <button
           type="button"
           onClick={onToggleExploded}
           aria-pressed={exploded}
-          className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold backdrop-blur-md transition ${
+          className={`rounded-lg border px-2 py-1 text-[10px] font-semibold backdrop-blur-md transition sm:px-2.5 sm:py-1.5 sm:text-[11px] ${
             exploded
               ? 'border-amber-400/50 bg-amber-500/20 text-amber-300'
               : 'border-white/10 bg-[#111317]/85 text-zinc-400 hover:text-zinc-100'
           }`}
         >
-          Exploded {exploded ? 'On' : 'Off'}
+          Exploded
         </button>
       </div>
 
       {/* Bottom-left force vector legend */}
-      <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-3 rounded-lg border border-white/10 bg-[#111317]/80 px-3 py-1.5 text-[11px] text-zinc-300 backdrop-blur-md">
+      <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-3 rounded-lg border border-white/10 bg-[#111317]/85 px-3 py-2 text-[11px] leading-normal text-zinc-300 backdrop-blur-md">
         <span className="flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
-          <span className="font-mono">Fₜ (+X)</span>
+          <span className="font-mono">
+            F<sub>t</sub> (+X)
+          </span>
         </span>
         <span className="flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-full bg-red-400 shadow-[0_0_8px_#f87171]" />
-          <span className="font-mono">Fᵣₑₛ (−X)</span>
+          <span className="font-mono">
+            F<sub>res</sub> (−X)
+          </span>
         </span>
       </div>
     </div>

@@ -66,11 +66,23 @@ export function computePowertrainStep(
   const tractiveForceN = wheelTorqueNm / preset.wheelRadiusM;
 
   const gradeRad = Number.isFinite(inputs.roadGradeRad) ? inputs.roadGradeRad : 0;
-  const rollingResistanceN =
+  const maxRollingResistanceN =
     preset.rollingResistanceCoeff * massKg * GRAVITY_MS2 * Math.cos(gradeRad);
   const aeroDragN =
     0.5 * AIR_DENSITY_KGM3 * dragCoeff * frontalAreaM2 * safeSpeedMs * safeSpeedMs;
   const gradeForceN = massKg * GRAVITY_MS2 * Math.sin(gradeRad);
+
+  // Rolling resistance is dissipative: at v = 0, static rolling friction balances
+  // driving/grade load up to ±maxRollingResistanceN so a parked vehicle has a = 0.
+  let rollingResistanceN = maxRollingResistanceN;
+  if (safeSpeedMs === 0) {
+    const drivingForceN = tractiveForceN - gradeForceN;
+    if (Math.abs(drivingForceN) <= maxRollingResistanceN) {
+      rollingResistanceN = drivingForceN;
+    } else {
+      rollingResistanceN = drivingForceN > 0 ? maxRollingResistanceN : -maxRollingResistanceN;
+    }
+  }
 
   const totalResistanceN = rollingResistanceN + aeroDragN + gradeForceN;
   const netForceN = tractiveForceN - totalResistanceN;

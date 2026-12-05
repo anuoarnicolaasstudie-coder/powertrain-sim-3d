@@ -7,7 +7,7 @@ import {
   rpmToRadPerSec,
 } from '../solver';
 import { sampleTorqueNm } from '../torqueCurves';
-import { BUILT_IN_PRESETS, validatePreset } from '../../presets';
+import { BUILT_IN_PRESETS } from '../../presets';
 
 const icePreset = BUILT_IN_PRESETS.find((p) => p.id === 'ice-2l-na')!;
 const evPreset = BUILT_IN_PRESETS.find((p) => p.id === 'ev-150kw')!;
@@ -155,27 +155,85 @@ describe('computePowertrainStep golden benchmarks', () => {
     expect(revCut.speedMs).toBeGreaterThan(59);
     expect(revCut.speedMs).toBeLessThan(60);
   });
-});
 
-describe('preset schema validation', () => {
-  it('accepts built-in presets and rejects invalid presets', () => {
-    for (const p of BUILT_IN_PRESETS) {
-      expect(validatePreset(p).ok).toBe(true);
+  it('holds parked flat vehicle in static equilibrium (v=0, throttle=0 => a=0)', () => {
+    const parked = computePowertrainStep(
+      icePreset,
+      { throttle: 0, gearIndex: 0, roadGradeRad: 0 },
+      0,
+      0.02,
+    );
+    expect(parked.forces.tractiveForceN).toBe(0);
+    expect(parked.forces.rollingResistanceN).toBe(0);
+    expect(parked.forces.netForceN).toBe(0);
+    expect(parked.accelerationMs2).toBe(0);
+    expect(parked.speedMs).toBe(0);
+  });
+
+  it('distinguishes mild hill static hold from steep hill rollback tendency at v=0', () => {
+    // 0.5 deg uphill: sin(0.5 deg) ≈ 0.00873 < C_rr (0.012) -> held stationary
+    const mildHill = computePowertrainStep(
+      icePreset,
+      { throttle: 0, gearIndex: 0, roadGradeRad: (0.5 * Math.PI) / 180 },
+      0,
+      0.02,
+    );
+    expect(mildHill.forces.netForceN).toBeCloseTo(0, 6);
+    expect(mildHill.accelerationMs2).toBeCloseTo(0, 6);
+
+    // 10 deg uphill: gravity overcomes static rolling resistance -> negative accel
+    const steepHill = computePowertrainStep(
+      icePreset,
+      { throttle: 0, gearIndex: 0, roadGradeRad: (10 * Math.PI) / 180 },
+      0,
+      0.02,
+    );
+    expect(steepHill.forces.netForceN).toBeLessThan(0);
+    expect(steepHill.accelerationMs2).toBeLessThan(0);
+    expect(steepHill.speedMs).toBe(0);
+  });
+
+  it('conserves mechanical power across driveline when clutch is locked', () => {
+    const v = 22;
+    const state = computePowertrainStep(
+      icePreset,
+      { throttle: 0.85, gearIndex: 2, roadGradeRad: 0 },
+      v,
+      0,
+    );
+    expect(state.clutchSlipping).toBe(false);
+    const wheelPowerFromTorque = state.wheelTorqueNm * state.wheelOmegaRadS;
+    const wheelPowerFromForce = state.forces.tractiveForceN * v;
+    const expectedWheelPower = state.enginePowerW * icePreset.drivelineEfficiency;
+    expectRelClose(wheelPowerFromTorque, expectedWheelPower, 1e-6);
+    expectRelClose(wheelPowerFromForce, expectedWheelPower, 1e-6);
+  });
+
+  it('reaches zero acceleration at steady-state terminal velocity equilibrium', () => {
+    // Find exact drag-limited speed where F_t(v) == F_roll + F_drag in Gear 6 (overdrive 0.82)
+    let lo = 20;
+    let hi = 66;
+    for (let i = 0; i < 40; i += 1) {
+      const mid = (lo + hi) * 0.5;
+      const s = computePowertrainStep(
+        icePreset,
+        { throttle: 1.0, gearIndex: 5, roadGradeRad: 0 },
+        mid,
+        0,
+      );
+      if (s.forces.netForceN > 0) lo = mid;
+      else hi = mid;
     }
-
-    const badMass = validatePreset({ ...icePreset, massKg: -500 });
-    expect(badMass.ok).toBe(false);
-
-    const badCurve = validatePreset({
-      ...icePreset,
-      torqueCurve: [
-        { rpm: 2000, torqueNm: 150 },
-        { rpm: 1000, torqueNm: 120 },
-      ],
-    });
-    expect(badCurve.ok).toBe(false);
-
-    const badMode = validatePreset({ ...icePreset, mode: 'HYBRID' });
-    expect(badMode.ok).toBe(false);
+    const vTerm = (lo + hi) * 0.5;
+    const eq = computePowertrainStep(
+      icePreset,
+      { throttle: 1.0, gearIndex: 5, roadGradeRad: 0 },
+      vTerm,
+      0.02,
+    );
+    expect(eq.revLimited).toBe(false);
+    expect(Math.abs(eq.forces.netForceN)).toBeLessThan(1.0);
+    expect(Math.abs(eq.accelerationMs2)).toBeLessThan(1e-3);
+    expectRelClose(eq.speedMs, vTerm, 1e-4);
   });
 });

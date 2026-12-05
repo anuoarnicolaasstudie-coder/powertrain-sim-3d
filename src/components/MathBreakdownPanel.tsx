@@ -39,10 +39,18 @@ export function MathBreakdownPanel({ preset, inputs, simState }: MathBreakdownPa
     ['a', `${simState.accelerationMs2.toFixed(2)}`, 'm/s²'],
   ];
 
+  const isStaticEquilibrium =
+    simState.speedMs === 0 && Math.abs(simState.accelerationMs2) < 1e-6;
+
   return (
     <div className="space-y-3 text-xs">
-      {(simState.clutchSlipping || simState.revLimited) && (
+      {(simState.clutchSlipping || simState.revLimited || isStaticEquilibrium) && (
         <div className="flex flex-wrap gap-2">
+          {isStaticEquilibrium && (
+            <span className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 font-mono text-[11px] font-semibold text-emerald-300">
+              Static Equilibrium (v = 0, a = 0 m/s²)
+            </span>
+          )}
           {simState.clutchSlipping && (
             <span className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 font-mono text-[11px] font-semibold text-amber-300">
               Launch Clutch Slipping (N = {preset.idleRpm} RPM)
@@ -58,9 +66,9 @@ export function MathBreakdownPanel({ preset, inputs, simState }: MathBreakdownPa
 
       {/* Live SI Symbol Table */}
       <div className="rounded-xl border border-white/8 bg-[#111317] p-3">
-        <div className="mb-2.5 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
-          <span>Live SI State Vector</span>
-          <span className="font-mono text-zinc-500">
+        <div className="mb-2.5 flex items-center justify-between text-[10px] font-semibold text-zinc-400">
+          <span className="uppercase tracking-wider">Live SI State Vector</span>
+          <span className="font-mono normal-case text-zinc-500">
             g={GRAVITY_MS2} · ρ={AIR_DENSITY_KGM3}
           </span>
         </div>
@@ -68,8 +76,8 @@ export function MathBreakdownPanel({ preset, inputs, simState }: MathBreakdownPa
           {symbols.map(([sym, val, unit]) => (
             <div key={sym} className="rounded-lg border border-white/6 bg-[#181b21] px-2 py-1.5">
               <div className="font-mono text-[10px] text-zinc-400">{sym}</div>
-              <div className="font-mono text-xs font-semibold tabular-nums text-zinc-100">
-                {val} <span className="text-[10px] font-normal text-zinc-500">{unit}</span>
+              <div className="whitespace-nowrap font-mono text-[11px] font-semibold tabular-nums text-zinc-100">
+                {val} <span className="text-[9px] font-normal text-zinc-500">{unit}</span>
               </div>
             </div>
           ))}

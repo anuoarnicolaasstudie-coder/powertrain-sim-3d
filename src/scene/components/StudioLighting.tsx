@@ -3,73 +3,81 @@ import { ContactShadows, Environment, Grid, Lightformer } from '@react-three/dre
 export function StudioLighting() {
   return (
     <>
-      <fog attach="fog" args={['#090a0c', 12, 26]} />
+      <fog attach="fog" args={['#090a0c', 15, 32]} />
 
-      {/* Offline procedural IBL softboxes (no external HDRI network fetch) */}
+      {/* Offline procedural IBL softboxes (zero external HDRI fetches) */}
       <Environment resolution={256}>
         <Lightformer
           form="rect"
-          intensity={2.4}
-          color="#e2e8f0"
-          position={[0, 7, 0]}
+          intensity={3.0}
+          color="#f1f5f9"
+          position={[0, 7, 1]}
           rotation={[Math.PI / 2, 0, 0]}
-          scale={[12, 4, 1]}
+          scale={[14, 5, 1]}
         />
         <Lightformer
           form="rect"
-          intensity={1.8}
+          intensity={2.4}
           color="#fff7ed"
-          position={[6, 3.5, 5]}
+          position={[6, 3.8, 5]}
           rotation={[0, -Math.PI / 4, 0]}
-          scale={[6, 3, 1]}
+          scale={[7, 3.5, 1]}
         />
         <Lightformer
           form="rect"
-          intensity={1.5}
+          intensity={1.9}
           color="#38bdf8"
-          position={[-6, 3, -5]}
+          position={[-6, 3.2, -5]}
           rotation={[0, (3 * Math.PI) / 4, 0]}
-          scale={[7, 2.5, 1]}
+          scale={[8, 3, 1]}
         />
         <Lightformer
           form="rect"
-          intensity={0.45}
-          color="#334155"
+          intensity={1.2}
+          color="#cbd5e1"
+          position={[0, 1.5, 7]}
+          rotation={[0, Math.PI, 0]}
+          scale={[10, 2.5, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={0.75}
+          color="#475569"
           position={[0, -4, 0]}
           rotation={[-Math.PI / 2, 0, 0]}
-          scale={[14, 14, 1]}
+          scale={[16, 16, 1]}
         />
       </Environment>
 
-      <ambientLight intensity={0.25} />
+      <ambientLight intensity={0.42} />
       <directionalLight
         position={[6, 9, 6]}
-        intensity={1.6}
+        intensity={1.85}
         color="#f8fafc"
         castShadow
         shadow-mapSize={[1024, 1024]}
       />
-      <directionalLight position={[-6, 4, -5]} intensity={0.65} color="#38bdf8" />
+      <directionalLight position={[-6, 4.5, -5]} intensity={0.85} color="#7dd3fc" />
 
       <ContactShadows
         position={[0, 0.002, 0]}
-        opacity={0.55}
-        scale={14}
-        blur={2.2}
-        far={3}
+        opacity={0.5}
+        scale={16}
+        blur={2.4}
+        far={3.5}
         color="#000000"
       />
 
       <Grid
         position={[0, 0, 0]}
-        args={[18, 18]}
+        args={[20, 20]}
         cellSize={0.5}
         cellThickness={0.5}
-        cellColor="#181b21"
+        cellColor="#1c2029"
         sectionSize={2}
         sectionThickness={0.9}
-        sectionColor="#272c36"
-        fadeDistance={16}
+        sectionColor="#2d3340"
+        fadeDistance={18}
       />
     </>
   );

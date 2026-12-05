@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { SimState } from '../../types/powertrain';
-import { computeVisualOmegas } from '../visualSpeed';
+import { POWERTRAIN_Y, computeVisualOmegas } from '../visualSpeed';
 
 interface EvMotorMeshProps {
   simStateRef: React.MutableRefObject<SimState>;
@@ -28,19 +28,19 @@ export function EvMotorMesh({
   const rotorGroupRef = useRef<THREE.Group>(null);
   const rotorMatRef = useRef<THREE.MeshStandardMaterial>(null);
 
-  // Twin HV orange bus cables linking top inverter box to stator terminal block
+  // Twin HV orange bus cables linking top inverter box to stator terminal glands
   const hvCableGeos = useMemo(() => {
     const c1 = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.26, 0.48, 0.12),
-      new THREE.Vector3(0.42, 0.44, 0.24),
-      new THREE.Vector3(0.36, 0.24, 0.34),
-      new THREE.Vector3(0.22, 0.12, 0.36),
+      new THREE.Vector3(0.32, 0.47, 0.14),
+      new THREE.Vector3(0.44, 0.42, 0.28),
+      new THREE.Vector3(0.34, 0.24, 0.42),
+      new THREE.Vector3(0.19, 0.14, 0.40),
     ]);
     const c2 = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.26, 0.48, -0.12),
-      new THREE.Vector3(0.42, 0.44, -0.24),
-      new THREE.Vector3(0.36, 0.24, -0.34),
-      new THREE.Vector3(0.22, 0.12, -0.36),
+      new THREE.Vector3(0.32, 0.47, -0.14),
+      new THREE.Vector3(0.44, 0.42, -0.28),
+      new THREE.Vector3(0.34, 0.24, -0.42),
+      new THREE.Vector3(0.19, 0.14, -0.40),
     ]);
     return [new THREE.TubeGeometry(c1, 20, 0.024, 10, false), new THREE.TubeGeometry(c2, 20, 0.024, 10, false)];
   }, []);
@@ -71,13 +71,13 @@ export function EvMotorMesh({
   });
 
   return (
-    <group position={[positionX, 0.45, 0]}>
+    <group name="EvMotor" position={[positionX, POWERTRAIN_Y, 0]}>
       {/* Ribbed cast stator housing */}
       <mesh rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
         <cylinderGeometry args={[0.38, 0.38, 1.0, 32]} />
         <meshStandardMaterial
-          color="#272b33"
-          metalness={0.82}
+          color="#525b6a"
+          metalness={0.78}
           roughness={0.28}
           transparent={cutaway}
           opacity={cutaway ? 0.24 : 0.94}
@@ -99,13 +99,22 @@ export function EvMotorMesh({
         </mesh>
       ))}
 
-      {/* Lower mounting brackets */}
+      {/* Lower mounting brackets + grounded dyno pedestal flush on y = 0 */}
       {[-0.28, 0.28].map((bx, idx) => (
-        <mesh key={`mount-${idx}`} position={[bx, -0.37, 0]} receiveShadow>
-          <boxGeometry args={[0.14, 0.12, 0.62]} />
-          <meshStandardMaterial color="#181b21" metalness={0.75} roughness={0.4} />
+        <mesh key={`mount-${idx}`} position={[bx, -0.52, 0]} receiveShadow>
+          <boxGeometry args={[0.14, 0.3, 0.62]} />
+          <meshStandardMaterial color="#2a2f3a" metalness={0.72} roughness={0.4} />
         </mesh>
       ))}
+      <mesh position={[0, -POWERTRAIN_Y + 0.015, 0]} receiveShadow>
+        <boxGeometry args={[0.96, 0.03, 0.74]} />
+        <meshStandardMaterial color="#1f242d" metalness={0.68} roughness={0.44} />
+      </mesh>
+      {/* Front stator end-bell cap (+X face) */}
+      <mesh position={[0.51, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.37, 0.32, 0.06, 28]} />
+        <meshStandardMaterial color="#525b6a" metalness={0.8} roughness={0.3} />
+      </mesh>
 
       {/* Top-mounted power electronics inverter module */}
       <group position={[0, 0.5, 0]}>
@@ -126,11 +135,25 @@ export function EvMotorMesh({
         </mesh>
       </group>
 
-      {/* Twin HV orange bus cables */}
+      {/* Twin HV orange bus cables + machined connector glands at inverter & stator */}
       {hvCableGeos.map((geo, idx) => (
         <mesh key={`hv-${idx}`} geometry={geo} castShadow>
           <meshStandardMaterial color="#f97316" metalness={0.2} roughness={0.38} />
         </mesh>
+      ))}
+      {[-1, 1].map((sign, idx) => (
+        <group key={`gland-${idx}`}>
+          {/* Inverter exit gland */}
+          <mesh position={[0.32, 0.47, sign * 0.14]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.036, 0.036, 0.08, 12]} />
+            <meshStandardMaterial color="#52525b" metalness={0.85} roughness={0.28} />
+          </mesh>
+          {/* Symmetrical protruding stator terminal gland between cooling fins */}
+          <mesh position={[0.19, 0.14, sign * 0.40]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.042, 0.042, 0.09, 14]} />
+            <meshStandardMaterial color="#64748b" metalness={0.85} roughness={0.26} />
+          </mesh>
+        </group>
       ))}
 
       {/* Segmented copper hairpin end-windings */}

@@ -56,48 +56,56 @@ export function TelemetryHeader({ activePreset, hudState }: TelemetryHeaderProps
         </div>
       </div>
 
-      {/* Tabular monospaced telemetry strip */}
-      <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
-        <div className="rounded border border-white/8 bg-[#111317] px-2 py-1">
-          <span className="text-[10px] uppercase text-zinc-500">SPD </span>
-          <span className="font-semibold text-emerald-300">
-            {(hudState.speedMs * 3.6).toFixed(1)}
-          </span>
-          <span className="text-[10px] text-zinc-400"> km/h</span>
-          <span className="ml-1 hidden text-[10px] text-zinc-500 xl:inline">
-            ({hudState.speedMs.toFixed(1)} m/s)
+      {/* Tabular monospaced telemetry strip with fixed min-widths (zero jitter at 150+ km/h & 14k RPM) */}
+      <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs tabular-nums">
+        <div className="flex min-w-[118px] items-center justify-between gap-2 rounded border border-white/8 bg-[#111317] px-2 py-1 xl:min-w-[184px]">
+          <span className="text-[10px] uppercase text-zinc-500">SPD</span>
+          <span>
+            <span className="font-semibold text-emerald-300">
+              {(hudState.speedMs * 3.6).toFixed(1)}
+            </span>
+            <span className="text-[10px] text-zinc-400"> km/h</span>
+            <span className="ml-1 hidden text-[10px] text-zinc-500 xl:inline">
+              ({hudState.speedMs.toFixed(1)} m/s)
+            </span>
           </span>
         </div>
 
-        <div className="rounded border border-white/8 bg-[#111317] px-2 py-1">
-          <span className="text-[10px] uppercase text-zinc-500">RPM </span>
+        <div className="flex min-w-[90px] items-center justify-between gap-2 rounded border border-white/8 bg-[#111317] px-2 py-1">
+          <span className="text-[10px] uppercase text-zinc-500">RPM</span>
           <span className={`font-semibold ${atRedline ? 'text-red-400' : 'text-sky-300'}`}>
             {hudState.engineRpm.toFixed(0)}
           </span>
         </div>
 
-        <div className="hidden rounded border border-white/8 bg-[#111317] px-2 py-1 sm:block">
-          <span className="text-[10px] uppercase text-zinc-500">TRQ </span>
-          <span className="font-semibold text-cyan-300">
-            {hudState.engineTorqueNm.toFixed(0)}
+        <div className="hidden min-w-[102px] items-center justify-between gap-2 rounded border border-white/8 bg-[#111317] px-2 py-1 sm:flex">
+          <span className="text-[10px] uppercase text-zinc-500">TRQ</span>
+          <span>
+            <span className="font-semibold text-cyan-300">
+              {hudState.engineTorqueNm.toFixed(0)}
+            </span>
+            <span className="text-[10px] text-zinc-400"> N·m</span>
           </span>
-          <span className="text-[10px] text-zinc-400"> N·m</span>
         </div>
 
-        <div className="rounded border border-white/8 bg-[#111317] px-2 py-1">
-          <span className="text-[10px] uppercase text-zinc-500">PWR </span>
-          <span className="font-semibold text-amber-300">
-            {(hudState.enginePowerW / 1000).toFixed(1)}
+        <div className="flex min-w-[104px] items-center justify-between gap-2 rounded border border-white/8 bg-[#111317] px-2 py-1">
+          <span className="text-[10px] uppercase text-zinc-500">PWR</span>
+          <span>
+            <span className="font-semibold text-amber-300">
+              {(hudState.enginePowerW / 1000).toFixed(1)}
+            </span>
+            <span className="text-[10px] text-zinc-400"> kW</span>
           </span>
-          <span className="text-[10px] text-zinc-400"> kW</span>
         </div>
 
-        <div className="rounded border border-white/8 bg-[#111317] px-2 py-1">
-          <span className="text-[10px] uppercase text-zinc-500">ACC </span>
-          <span className="font-semibold text-zinc-100">
-            {hudState.accelerationMs2.toFixed(2)}
+        <div className="flex min-w-[116px] items-center justify-between gap-2 rounded border border-white/8 bg-[#111317] px-2 py-1">
+          <span className="text-[10px] uppercase text-zinc-500">ACC</span>
+          <span>
+            <span className="font-semibold text-zinc-100">
+              {hudState.accelerationMs2.toFixed(2)}
+            </span>
+            <span className="text-[10px] text-zinc-400"> m/s²</span>
           </span>
-          <span className="text-[10px] text-zinc-400"> m/s²</span>
         </div>
       </div>
     </header>

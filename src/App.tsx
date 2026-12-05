@@ -36,6 +36,11 @@ export default function App() {
   const [cutaway, setCutaway] = useState(true);
   const [exploded, setExploded] = useState(false);
   const [activeTab, setActiveTab] = useState<HudTab>('controls');
+  const tabScrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    tabScrollRef.current?.scrollTo({ top: 0 });
+  }, [activeTab]);
 
   const speedRef = useRef(0);
   const initialState = computePowertrainStep(activePreset, inputs, 0, 0);
@@ -187,7 +192,7 @@ export default function App() {
             </nav>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto p-3.5">
+          <div ref={tabScrollRef} className="min-h-0 flex-1 overflow-y-auto p-3.5">
             {activeTab === 'controls' && (
               <ControlPanel
                 presets={allPresets}
@@ -207,7 +212,7 @@ export default function App() {
               <MathBreakdownPanel preset={activePreset} inputs={inputs} simState={hudState} />
             )}
             {activeTab === 'charts' && (
-              <PerformanceChart preset={activePreset} simState={hudState} />
+              <PerformanceChart preset={activePreset} inputs={inputs} simState={hudState} />
             )}
             {activeTab === 'presets' && (
               <PresetsPanel
