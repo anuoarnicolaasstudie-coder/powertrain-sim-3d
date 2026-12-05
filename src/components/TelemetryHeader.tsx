@@ -9,7 +9,7 @@ export function TelemetryHeader({ activePreset, hudState }: TelemetryHeaderProps
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-slate-900/90 px-4 py-2.5">
       <div className="flex items-center gap-2.5">
-        <img src="/icon.svg" alt="" className="h-6 w-6" />
+        <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="h-6 w-6" />
         <div>
           <h1 className="text-sm font-bold tracking-tight text-white">Powertrain Sim 3D</h1>
           <p className="text-[11px] text-slate-400">{activePreset.name}</p>
