@@ -1,0 +1,27 @@
+{
+  "id": "ice-2l-na",
+  "name": "2.0L NA Inline-4 Sedan",
+  "sourceCitation": "Textbook benchmark: 2.0L naturally aspirated 4-cylinder passenger sedan (6-speed manual)",
+  "notes": "Peak torque ~202 N·m at 4500 RPM (~119 kW peak power near 6200 RPM). Uses clutch-slip idle floor at 800 RPM during launch.",
+  "mode": "ICE",
+  "massKg": 1400,
+  "wheelRadiusM": 0.315,
+  "dragCoeff": 0.30,
+  "frontalAreaM2": 2.25,
+  "rollingResistanceCoeff": 0.012,
+  "drivelineEfficiency": 0.88,
+  "finalDriveRatio": 4.10,
+  "gearRatios": [3.62, 2.19, 1.54, 1.21, 1.00, 0.82],
+  "idleRpm": 800,
+  "redlineRpm": 6800,
+  "torqueCurve": [
+    { "rpm": 800, "torqueNm": 120 },
+    { "rpm": 1500, "torqueNm": 155 },
+    { "rpm": 2500, "torqueNm": 178 },
+    { "rpm": 3500, "torqueNm": 192 },
+    { "rpm": 4500, "torqueNm": 202 },
+    { "rpm": 5500, "torqueNm": 195 },
+    { "rpm": 6200, "torqueNm": 185 },
+    { "rpm": 6800, "torqueNm": 170 }
+  ]
+}

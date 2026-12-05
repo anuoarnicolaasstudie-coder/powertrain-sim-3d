@@ -1,0 +1,27 @@
+{
+  "id": "ev-150kw",
+  "name": "150 kW Single-Speed EV",
+  "sourceCitation": "Benchmark PMSM traction motor with 9.00:1 single-speed reduction gearbox",
+  "notes": "Constant 310 N·m torque envelope from 0 to 4620 RPM (base speed), then constant ~150 kW field-weakening region up to 14000 RPM.",
+  "mode": "EV",
+  "massKg": 1750,
+  "wheelRadiusM": 0.33,
+  "dragCoeff": 0.24,
+  "frontalAreaM2": 2.35,
+  "rollingResistanceCoeff": 0.010,
+  "drivelineEfficiency": 0.94,
+  "finalDriveRatio": 9.00,
+  "gearRatios": [1.0],
+  "idleRpm": 0,
+  "redlineRpm": 14000,
+  "torqueCurve": [
+    { "rpm": 0, "torqueNm": 310 },
+    { "rpm": 2000, "torqueNm": 310 },
+    { "rpm": 4620, "torqueNm": 310 },
+    { "rpm": 6000, "torqueNm": 239 },
+    { "rpm": 8000, "torqueNm": 179 },
+    { "rpm": 10000, "torqueNm": 143 },
+    { "rpm": 12000, "torqueNm": 119 },
+    { "rpm": 14000, "torqueNm": 102 }
+  ]
+}

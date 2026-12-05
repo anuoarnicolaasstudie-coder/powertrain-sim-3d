@@ -1,0 +1,14 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+/* Dark theme adjustments for KaTeX inside math breakdown cards */
+.katex {
+  font-size: 0.95em;
+}
