@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import type { SimState } from '../../types/powertrain';
+import type { PowertrainMode, SimState } from '../../types/powertrain';
 import { POWERTRAIN_Y, computeVisualOmegas } from '../visualSpeed';
 import { createSpurGearGeometry } from '../geometry/spurGear';
 import { GearboxAssembly } from './GearboxAssembly';
@@ -9,6 +9,7 @@ import { WheelAssembly } from './WheelAssembly';
 
 interface DrivelineMeshProps {
   simStateRef: React.MutableRefObject<SimState>;
+  mode: PowertrainMode;
   timeScale: number;
   paused: boolean;
   cutaway: boolean;
@@ -17,7 +18,7 @@ interface DrivelineMeshProps {
 }
 
 export function DrivelineMesh({
-  simStateRef, timeScale, paused, cutaway, exploded, gearRatio,
+  simStateRef, mode, timeScale, paused, cutaway, exploded, gearRatio,
 }: DrivelineMeshProps) {
   const outputShaftAngleRef = useRef(0);
   const wheelAngleRef = useRef(0);
@@ -102,6 +103,7 @@ export function DrivelineMesh({
       <GearboxAssembly
         simStateRef={simStateRef}
         outputShaftAngleRef={outputShaftAngleRef}
+        mode={mode}
         timeScale={timeScale}
         paused={paused}
         cutaway={cutaway}

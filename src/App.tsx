@@ -137,6 +137,7 @@ export default function App() {
             mode={activePreset.mode}
             peakTorqueNm={peakTorqueNm}
             gearRatio={hudState.gearRatio}
+            throttle={inputs.throttle}
             timeScale={timeScale}
             paused={paused}
             cutaway={cutaway}

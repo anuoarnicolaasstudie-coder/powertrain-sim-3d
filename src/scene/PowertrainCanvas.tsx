@@ -19,6 +19,7 @@ interface PowertrainCanvasProps {
   mode: PowertrainMode;
   peakTorqueNm: number;
   gearRatio: number;
+  throttle: number;
   timeScale: number;
   paused: boolean;
   cutaway: boolean;
@@ -29,7 +30,7 @@ interface PowertrainCanvasProps {
   onToggleExploded: () => void;
 }
 
-type CameraPresetId = 'iso' | 'engine' | 'gearbox' | 'axle';
+type CameraPresetId = 'iso' | 'engine' | 'valvetrain' | 'gearbox' | 'axle';
 
 interface CameraGoal {
   pos: THREE.Vector3;
@@ -39,13 +40,15 @@ interface CameraGoal {
 const PRESET_LABELS: Array<[CameraPresetId, string]> = [
   ['iso', 'Iso'],
   ['engine', 'Engine'],
+  ['valvetrain', 'Head'],
   ['gearbox', 'Gearbox'],
   ['axle', 'Axle'],
 ];
 
 function getPresetGoal(id: CameraPresetId, exploded: boolean): CameraGoal {
   const dx = exploded ? 0.45 : 0;
-  if (id === 'engine') return { pos: new THREE.Vector3(3.45 + dx, 1.85, 2.35), target: new THREE.Vector3(1.75 + dx, 0.88, 0) };
+  if (id === 'valvetrain') return { pos: new THREE.Vector3(2.55 + dx, 1.82, 1.15), target: new THREE.Vector3(1.75 + dx, 1.38, 0) };
+  if (id === 'engine') return { pos: new THREE.Vector3(3.35 + dx, 1.85, 2.25), target: new THREE.Vector3(1.75 + dx, 0.96, 0) };
   if (id === 'gearbox') return { pos: new THREE.Vector3(1.45 + dx * 0.35, 1.4, 2.25), target: new THREE.Vector3(0.55 + dx * 0.35, 0.58, 0) };
   if (id === 'axle') return { pos: new THREE.Vector3(-3.75 - dx, 2.05, 2.95), target: new THREE.Vector3(-1.75 - dx, 0.48, 0) };
   return { pos: new THREE.Vector3(5.5, 3.2, 5.9), target: new THREE.Vector3(0, 0.62, 0) };
@@ -85,18 +88,8 @@ function CameraRig({
 }
 
 export function PowertrainCanvas({
-  simStateRef,
-  mode,
-  peakTorqueNm,
-  gearRatio,
-  timeScale,
-  paused,
-  cutaway,
-  exploded,
-  customAssets,
-  onAssetReport,
-  onToggleCutaway,
-  onToggleExploded,
+  simStateRef, mode, peakTorqueNm, gearRatio, throttle, timeScale, paused,
+  cutaway, exploded, customAssets, onAssetReport, onToggleCutaway, onToggleExploded,
 }: PowertrainCanvasProps) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const cameraGoalRef = useRef<CameraGoal | null>(null);
@@ -131,6 +124,7 @@ export function PowertrainCanvas({
             paused={paused}
             cutaway={cutaway}
             positionX={engineX}
+            throttle={throttle}
             asset={customAssets?.ice}
             onReport={onAssetReport}
           />
@@ -149,6 +143,7 @@ export function PowertrainCanvas({
 
         <DrivelineMesh
           simStateRef={simStateRef}
+          mode={mode}
           timeScale={timeScale}
           paused={paused}
           cutaway={cutaway}
@@ -161,7 +156,7 @@ export function PowertrainCanvas({
           ref={controlsRef}
           makeDefault
           target={[0, 0.62, 0]}
-          minDistance={1.8}
+          minDistance={0.65}
           maxDistance={14}
           maxPolarAngle={Math.PI / 2 - 0.04}
           onStart={() => {
@@ -184,7 +179,7 @@ export function PowertrainCanvas({
                   : 'text-[#969696] hover:bg-[#262626] hover:text-white'
               }`}
             >
-              {label}
+              {id === 'valvetrain' && mode === 'EV' ? 'Inverter' : label}
             </button>
           ))}
         </div>

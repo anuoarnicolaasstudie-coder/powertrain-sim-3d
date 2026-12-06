@@ -13,6 +13,7 @@ interface HybridIceEngineProps {
   paused: boolean;
   cutaway: boolean;
   positionX: number;
+  throttle: number;
   asset?: CustomAssetEntry;
   onReport?: (slot: ModelSlotId, report: HybridModelValidation | null) => void;
 }
@@ -27,6 +28,7 @@ export function HybridIceEngine({
   paused,
   cutaway,
   positionX,
+  throttle,
   asset,
   onReport,
 }: HybridIceEngineProps) {
@@ -98,6 +100,7 @@ export function HybridIceEngine({
         paused={paused}
         cutaway={cutaway}
         positionX={positionX}
+        throttle={throttle}
       />
     );
   }

@@ -4,7 +4,11 @@ import * as THREE from 'three';
 import type { SimState } from '../../types/powertrain';
 import { POWERTRAIN_Y, computeVisualOmegas } from '../visualSpeed';
 import { createSpurGearGeometry } from '../geometry/spurGear';
-import { IceEngineBlock } from './IceEngineBlock';
+import { createConRodGeometry, createCrankWebGeometry } from '../geometry/engineParts';
+import { IceBlockAndHead } from './ice/IceBlockAndHead';
+import { IceValvetrain } from './ice/IceValvetrain';
+import { IceManifolds } from './ice/IceManifolds';
+import { IceTimingDrive } from './ice/IceTimingDrive';
 
 interface IceEngineMeshProps {
   simStateRef: React.MutableRefObject<SimState>;
@@ -12,6 +16,7 @@ interface IceEngineMeshProps {
   paused: boolean;
   cutaway: boolean;
   positionX: number;
+  throttle?: number;
 }
 
 // Inline-4 180-deg flat-plane crank throws + 720-deg 4-stroke firing order (1-3-4-2)
@@ -22,16 +27,21 @@ const CRANK_RADIUS = 0.14;
 const ROD_LENGTH = 0.38;
 
 export function IceEngineMesh({
-  simStateRef, timeScale, paused, cutaway, positionX,
+  simStateRef, timeScale, paused, cutaway, positionX, throttle = 0.35,
 }: IceEngineMeshProps) {
   const crankPhaseRef = useRef(0);
   const crankGroupRef = useRef<THREE.Group>(null);
   const pistonRefs = useRef<(THREE.Group | null)[]>([]);
   const rodRefs = useRef<(THREE.Group | null)[]>([]);
-  const flashMatRefs = useRef<(THREE.MeshStandardMaterial | null)[]>([]);
+  const gasMatRefs = useRef<(THREE.MeshStandardMaterial | null)[]>([]);
 
-  const flywheelGeo = useMemo(() => createSpurGearGeometry(0.28, 32, 0.055, 0.05), []);
-  useEffect(() => () => flywheelGeo.dispose(), [flywheelGeo]);
+  const geos = useMemo(() => ({
+    flywheel: createSpurGearGeometry(0.28, 34, 0.052, 0.05),
+    crankWeb: createCrankWebGeometry(CRANK_RADIUS),
+    conRod: createConRodGeometry(ROD_LENGTH),
+  }), []);
+
+  useEffect(() => () => { geos.flywheel.dispose(); geos.crankWeb.dispose(); geos.conRod.dispose(); }, [geos]);
 
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
@@ -45,16 +55,13 @@ export function IceEngineMesh({
     const cycle720 = theta % (Math.PI * 4);
     const firingActive = s.engineTorqueNm > 5;
 
-    if (crankGroupRef.current) {
-      crankGroupRef.current.rotation.x = theta;
-    }
+    if (crankGroupRef.current) crankGroupRef.current.rotation.x = theta;
 
     for (let i = 0; i < 4; i += 1) {
       const phi = theta + CYLINDER_PHASES[i];
       const pinY = CRANK_RADIUS * Math.cos(phi);
       const pinZ = CRANK_RADIUS * Math.sin(phi);
-      const pistonY =
-        pinY + Math.sqrt(Math.max(0.001, ROD_LENGTH * ROD_LENGTH - pinZ * pinZ));
+      const pistonY = pinY + Math.sqrt(Math.max(0.001, ROD_LENGTH * ROD_LENGTH - pinZ * pinZ));
 
       const piston = pistonRefs.current[i];
       if (piston) piston.position.y = pistonY;
@@ -62,44 +69,63 @@ export function IceEngineMesh({
       const rod = rodRefs.current[i];
       if (rod) {
         rod.position.set(CYLINDER_X[i], (pinY + pistonY) * 0.5, pinZ * 0.5);
-        // Right-hand rule around +X: negative angle tilts bottom (+pinZ) onto crankpin
-        // and top (0) onto wrist pin with zero detachment at all crank angles.
         rod.rotation.x = -Math.atan2(pinZ, pistonY - pinY);
       }
 
-      const flashMat = flashMatRefs.current[i];
-      if (flashMat) {
-        const sinceTdc = (cycle720 - FIRING_OFFSETS[i] + Math.PI * 4) % (Math.PI * 4);
-        const pulse = firingActive && sinceTdc < 0.75 ? Math.sin((sinceTdc / 0.75) * Math.PI) : 0;
-        flashMat.opacity = pulse * 0.85;
-        flashMat.emissiveIntensity = pulse * 3.2;
+      // 3-phase 4-stroke gas visualization (Power flame, Exhaust glow, Intake mist)
+      const gasMat = gasMatRefs.current[i];
+      if (gasMat) {
+        const sinceFire = (cycle720 - FIRING_OFFSETS[i] + Math.PI * 4) % (Math.PI * 4);
+        if (firingActive && sinceFire < 0.85) {
+          const p = Math.sin((sinceFire / 0.85) * Math.PI);
+          gasMat.color.set('#fb923c'); gasMat.emissive.set('#f97316');
+          gasMat.opacity = p * 0.85; gasMat.emissiveIntensity = p * 3.4;
+        } else if (sinceFire >= Math.PI * 2 && sinceFire <= Math.PI * 3) {
+          const p = Math.sin(sinceFire - Math.PI * 2);
+          gasMat.color.set('#38bdf8'); gasMat.emissive.set('#0284c7');
+          gasMat.opacity = p * 0.28; gasMat.emissiveIntensity = p * 0.8;
+        } else if (sinceFire >= Math.PI && sinceFire <= Math.PI * 2) {
+          const p = Math.sin(sinceFire - Math.PI);
+          gasMat.color.set('#9a3412'); gasMat.emissive.set('#7c2d12');
+          gasMat.opacity = p * 0.24; gasMat.emissiveIntensity = p * 0.6;
+        } else {
+          gasMat.opacity = 0; gasMat.emissiveIntensity = 0;
+        }
       }
     }
   });
 
   return (
     <group name="IceEngine" position={[positionX, POWERTRAIN_Y, 0]}>
-      <IceEngineBlock cutaway={cutaway} cylinderX={CYLINDER_X} />
+      <IceBlockAndHead cutaway={cutaway} cylinderX={CYLINDER_X} />
+      <IceValvetrain
+        crankPhaseRef={crankPhaseRef}
+        simStateRef={simStateRef}
+        cylinderX={CYLINDER_X}
+        firingOffsets={FIRING_OFFSETS}
+      />
+      <IceManifolds cylinderX={CYLINDER_X} throttle={throttle} />
+      <IceTimingDrive crankPhaseRef={crankPhaseRef} />
 
-      {/* Cylinder sleeves + TDC combustion flash discs */}
+      {/* Honed Cylinder Liners & 4-Stroke Combustion/Gas Charge Zones */}
       {CYLINDER_X.map((cx, idx) => (
-        <group key={`cyl-${idx}`} position={[cx, 0.34, 0]}>
+        <group key={`cyl-${idx}`} position={[cx, 0.37, 0]}>
           <mesh>
-            <cylinderGeometry args={[0.115, 0.115, 0.56, 22, 1, true]} />
+            <cylinderGeometry args={[0.114, 0.114, 0.5, 24, 1, true]} />
             <meshStandardMaterial
-              color="#71717a"
-              metalness={0.82}
-              roughness={0.25}
+              color="#94a3b8"
+              metalness={0.86}
+              roughness={0.22}
               side={THREE.DoubleSide}
               transparent
-              opacity={cutaway ? 0.28 : 0.55}
+              opacity={cutaway ? 0.22 : 0.6}
             />
           </mesh>
-          <mesh position={[0, 0.24, 0]}>
-            <cylinderGeometry args={[0.098, 0.098, 0.08, 18]} />
+          <mesh position={[0, 0.21, 0]}>
+            <cylinderGeometry args={[0.098, 0.098, 0.085, 18]} />
             <meshStandardMaterial
               ref={(el) => {
-                flashMatRefs.current[idx] = el;
+                gasMatRefs.current[idx] = el;
               }}
               color="#fb923c"
               emissive="#f97316"
@@ -112,11 +138,11 @@ export function IceEngineMesh({
         </group>
       ))}
 
-      {/* Counterweighted crankshaft & toothed spur-gear flywheel */}
+      {/* Forged Counterweighted Crankshaft, Toothed Flywheel & Rosso Clutch Cover */}
       <group ref={crankGroupRef} name="Crankshaft">
         <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
-          <cylinderGeometry args={[0.044, 0.044, 1.5, 18]} />
-          <meshStandardMaterial color="#d4d4d8" metalness={0.92} roughness={0.18} />
+          <cylinderGeometry args={[0.044, 0.044, 1.48, 18]} />
+          <meshStandardMaterial color="#e2e8f0" metalness={0.92} roughness={0.18} />
         </mesh>
 
         {CYLINDER_X.map((cx, idx) => {
@@ -125,34 +151,38 @@ export function IceEngineMesh({
           const pz = CRANK_RADIUS * Math.sin(offsetAngle);
           return (
             <group key={`throw-${idx}`} position={[cx, 0, 0]}>
-              <mesh position={[0, py * 0.5, pz * 0.5]} rotation={[offsetAngle, 0, 0]}>
-                <boxGeometry args={[0.055, CRANK_RADIUS, 0.085]} />
-                <meshStandardMaterial color="#94a3b8" metalness={0.88} roughness={0.22} />
-              </mesh>
-              <mesh position={[0, -py * 0.55, -pz * 0.55]} rotation={[offsetAngle, 0, 0]}>
-                <boxGeometry args={[0.06, 0.11, 0.13]} />
-                <meshStandardMaterial color="#3f3f46" metalness={0.85} roughness={0.32} />
-              </mesh>
+              {[-0.046, 0.046].map((wx, wIdx) => (
+                <mesh
+                  key={`web-${wIdx}`}
+                  geometry={geos.crankWeb}
+                  position={[wx, 0, 0]}
+                  rotation={[offsetAngle, Math.PI / 2, 0]}
+                  castShadow
+                >
+                  <meshStandardMaterial color="#64748b" metalness={0.88} roughness={0.26} />
+                </mesh>
+              ))}
               <mesh position={[0, py, pz]} rotation={[0, 0, Math.PI / 2]}>
-                <cylinderGeometry args={[0.032, 0.032, 0.085, 14]} />
-                <meshStandardMaterial color="#f59e0b" metalness={0.85} roughness={0.22} />
+                <cylinderGeometry args={[0.032, 0.032, 0.072, 16]} />
+                <meshStandardMaterial color="#e2e8f0" metalness={0.94} roughness={0.14} />
               </mesh>
             </group>
           );
         })}
 
-        <mesh
-          name="Flywheel"
-          geometry={flywheelGeo}
-          position={[-0.72, 0, 0]}
-          rotation={[0, Math.PI / 2, 0]}
-          castShadow
-        >
-          <meshStandardMaterial color="#52525b" metalness={0.88} roughness={0.26} />
-        </mesh>
+        {/* Stepped Toothed Flywheel + Bolted Rosso Corsa Clutch Pressure Plate */}
+        <group name="Flywheel" position={[-0.72, 0, 0]}>
+          <mesh geometry={geos.flywheel} rotation={[0, Math.PI / 2, 0]} castShadow>
+            <meshStandardMaterial color="#71717a" metalness={0.88} roughness={0.26} />
+          </mesh>
+          <mesh position={[-0.04, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.21, 0.23, 0.045, 24]} />
+            <meshStandardMaterial color="#da291c" metalness={0.62} roughness={0.32} />
+          </mesh>
+        </group>
       </group>
 
-      {/* Ringed aluminum pistons & I-beam connecting rods */}
+      {/* 4 Sculpted Forged Pistons (3 Ring Lands + Valve Reliefs) & H-Beam Connecting Rods */}
       {CYLINDER_X.map((cx, idx) => (
         <group key={`piston-asm-${idx}`}>
           <group
@@ -162,19 +192,33 @@ export function IceEngineMesh({
             }}
             position={[cx, 0.45, 0]}
           >
-            <mesh castShadow>
-              <cylinderGeometry args={[0.1, 0.1, 0.145, 22]} />
-              <meshStandardMaterial color="#e4e4e7" metalness={0.9} roughness={0.18} />
+            {/* Upper crown & ring belt */}
+            <mesh position={[0, 0.035, 0]} castShadow>
+              <cylinderGeometry args={[0.099, 0.099, 0.075, 24]} />
+              <meshStandardMaterial color="#e5e7eb" metalness={0.9} roughness={0.18} />
             </mesh>
-            {[0.042, 0.018].map((ry, rIdx) => (
-              <mesh key={`ring-${rIdx}`} position={[0, ry, 0]} rotation={[Math.PI / 2, 0, 0]}>
-                <torusGeometry args={[0.101, 0.0055, 8, 22]} />
-                <meshStandardMaterial color="#27272a" metalness={0.8} roughness={0.3} />
+            {/* Cutaway skirt cheeks (revealing wrist pin from side) */}
+            {[-0.068, 0.068].map((sz, sIdx) => (
+              <mesh key={`skirt-${sIdx}`} position={[0, -0.025, sz]}>
+                <boxGeometry args={[0.11, 0.07, 0.038]} />
+                <meshStandardMaterial color="#cbd5e1" metalness={0.86} roughness={0.22} />
               </mesh>
             ))}
-            <mesh position={[0, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-              <cylinderGeometry args={[0.022, 0.022, 0.16, 12]} />
-              <meshStandardMaterial color="#a1a1aa" metalness={0.9} roughness={0.2} />
+            {/* 3 Piston Rings (Top Compression, 2nd Scraper, Bronze Oil Ring) */}
+            {[
+              [0.056, '#262626'],
+              [0.038, '#3f3f46'],
+              [0.02, '#c49a52'],
+            ].map(([ry, col], rIdx) => (
+              <mesh key={`ring-${rIdx}`} position={[0, ry as number, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                <torusGeometry args={[0.101, 0.0045, 8, 24]} />
+                <meshStandardMaterial color={col as string} metalness={0.82} roughness={0.26} />
+              </mesh>
+            ))}
+            {/* Steel wrist pin */}
+            <mesh rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.02, 0.02, 0.165, 14]} />
+              <meshStandardMaterial color="#f1f5f9" metalness={0.94} roughness={0.16} />
             </mesh>
           </group>
 
@@ -185,20 +229,16 @@ export function IceEngineMesh({
             }}
             position={[cx, 0.22, 0]}
           >
-            <mesh>
-              <boxGeometry args={[0.032, ROD_LENGTH, 0.04]} />
-              <meshStandardMaterial color="#94a3b8" metalness={0.88} roughness={0.22} />
+            <mesh geometry={geos.conRod} rotation={[0, Math.PI / 2, 0]} castShadow>
+              <meshStandardMaterial color="#b0b8c4" metalness={0.9} roughness={0.2} />
             </mesh>
-            {/* Big-end bearing cap centered on crankpin */}
-            <mesh position={[0, -ROD_LENGTH * 0.5, 0]} rotation={[0, 0, Math.PI / 2]}>
-              <cylinderGeometry args={[0.048, 0.048, 0.048, 16]} />
-              <meshStandardMaterial color="#64748b" metalness={0.85} roughness={0.28} />
-            </mesh>
-            {/* Small-end eye centered on wrist pin */}
-            <mesh position={[0, ROD_LENGTH * 0.5, 0]} rotation={[0, 0, Math.PI / 2]}>
-              <cylinderGeometry args={[0.032, 0.032, 0.044, 14]} />
-              <meshStandardMaterial color="#71717a" metalness={0.85} roughness={0.26} />
-            </mesh>
+            {/* Dual Hex Rod Bolts on Big-End Cap */}
+            {[-0.044, 0.044].map((bz, bIdx) => (
+              <mesh key={`bolt-${bIdx}`} position={[0, -ROD_LENGTH * 0.5 - 0.01, bz]}>
+                <cylinderGeometry args={[0.008, 0.008, 0.068, 6]} />
+                <meshStandardMaterial color="#f59e0b" metalness={0.88} roughness={0.22} />
+              </mesh>
+            ))}
           </group>
         </group>
       ))}
