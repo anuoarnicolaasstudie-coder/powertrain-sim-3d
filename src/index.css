@@ -90,10 +90,13 @@ body,
 
 /* KaTeX typography polish */
 .katex {
-  font-size: 0.9em;
+  font-size: 0.84em;
   color: #ffffff;
 }
 
 .katex-display {
-  margin: 0.35em 0;
+  margin: 0.25em 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
 }

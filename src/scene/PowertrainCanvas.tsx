@@ -45,9 +45,13 @@ const PRESET_LABELS: Array<[CameraPresetId, string]> = [
   ['axle', 'Axle'],
 ];
 
-function getPresetGoal(id: CameraPresetId, exploded: boolean): CameraGoal {
+function getPresetGoal(id: CameraPresetId, exploded: boolean, mode: PowertrainMode): CameraGoal {
   const dx = exploded ? 0.45 : 0;
-  if (id === 'valvetrain') return { pos: new THREE.Vector3(2.55 + dx, 1.82, 1.15), target: new THREE.Vector3(1.75 + dx, 1.38, 0) };
+  if (id === 'valvetrain') {
+    return mode === 'EV'
+      ? { pos: new THREE.Vector3(2.85 + dx, 1.92, 1.75), target: new THREE.Vector3(1.75 + dx, 0.96, 0) }
+      : { pos: new THREE.Vector3(2.55 + dx, 1.82, 1.15), target: new THREE.Vector3(1.75 + dx, 1.38, 0) };
+  }
   if (id === 'engine') return { pos: new THREE.Vector3(3.35 + dx, 1.85, 2.25), target: new THREE.Vector3(1.75 + dx, 0.96, 0) };
   if (id === 'gearbox') return { pos: new THREE.Vector3(1.45 + dx * 0.35, 1.4, 2.25), target: new THREE.Vector3(0.55 + dx * 0.35, 0.58, 0) };
   if (id === 'axle') return { pos: new THREE.Vector3(-3.75 - dx, 2.05, 2.95), target: new THREE.Vector3(-1.75 - dx, 0.48, 0) };
@@ -99,7 +103,7 @@ export function PowertrainCanvas({
 
   const handleSelectCamera = (id: CameraPresetId) => {
     setActiveCam(id);
-    cameraGoalRef.current = getPresetGoal(id, exploded);
+    cameraGoalRef.current = getPresetGoal(id, exploded, mode);
   };
 
   return (
@@ -149,6 +153,8 @@ export function PowertrainCanvas({
           cutaway={cutaway}
           exploded={exploded}
           gearRatio={gearRatio}
+          wheelAsset={customAssets?.wheel}
+          onAssetReport={onAssetReport}
         />
 
         <CameraRig goalRef={cameraGoalRef} controlsRef={controlsRef} />
@@ -211,7 +217,10 @@ export function PowertrainCanvas({
         </button>
       </div>
 
-      {/* Bottom-left editorial force vector legend */}
+      {/* Bottom-left editorial force vector legend + B-Rep CAD badge */}
+      <div className="pointer-events-none absolute right-3 bottom-3 hidden border border-[#303030] bg-[#181818]/90 px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[1px] text-[#03904a] sm:block sm:right-4 sm:bottom-4">
+        B-REP CAD · STEP / GLB
+      </div>
       <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-3.5 border border-[#303030] bg-[#181818]/90 px-3 py-2 text-[11px] leading-normal text-[#969696] backdrop-blur-sm sm:bottom-4 sm:left-4">
         <span className="flex items-center gap-1.5">
           <span className="h-2 w-2 bg-[#03904a]" />

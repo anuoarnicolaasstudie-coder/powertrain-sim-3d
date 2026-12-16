@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { computePowertrainStep } from './physics/solver';
 import { BUILT_IN_PRESETS, loadCustomPresets, saveCustomPresets } from './presets';
 import { PowertrainCanvas } from './scene/PowertrainCanvas';
 import { useCustomAssets } from './scene/assets/useCustomAssets';
+import { usePowertrainSim } from './hooks/usePowertrainSim';
 import { ControlPanel } from './components/ControlPanel';
 import { MathBreakdownPanel } from './components/MathBreakdownPanel';
 import { PerformanceChart } from './components/PerformanceChart';
 import { PresetsPanel } from './components/PresetsPanel';
 import { TelemetryHeader } from './components/TelemetryHeader';
-import type { PowertrainMode, SimInputs, SimState, VehiclePreset } from './types/powertrain';
+import type { PowertrainMode, SimInputs, VehiclePreset } from './types/powertrain';
 
 type HudTab = 'controls' | 'math' | 'charts' | 'presets';
 
@@ -47,79 +47,30 @@ export default function App() {
   } = useCustomAssets();
 
   const tabScrollRef = useRef<HTMLDivElement>(null);
-  const speedRef = useRef(0);
-  const initialState = computePowertrainStep(activePreset, inputs, 0, 0, 0);
-  const simStateRef = useRef<SimState>(initialState);
-  const [hudState, setHudState] = useState<SimState>(initialState);
-
-  const presetRef = useRef(activePreset);
-  const inputsRef = useRef(inputs);
-  const pausedRef = useRef(paused);
-  const timeScaleRef = useRef(timeScale);
-
-  presetRef.current = activePreset;
-  inputsRef.current = inputs;
-  pausedRef.current = paused;
-  timeScaleRef.current = timeScale;
+  const { simStateRef, hudState, hudThermal, resetForPreset, resetSpeed } = usePowertrainSim(
+    activePreset,
+    inputs,
+    paused,
+    timeScale,
+  );
 
   useEffect(() => {
     tabScrollRef.current?.scrollTo({ top: 0 });
   }, [activeTab]);
 
-  useEffect(() => {
-    const next = computePowertrainStep(
-      activePreset,
-      inputs,
-      speedRef.current,
-      0,
-      simStateRef.current.accelerationMs2,
-    );
-    simStateRef.current = next;
-    setHudState(next);
-  }, [activePreset, inputs]);
-
-  useEffect(() => {
-    let rafId = 0;
-    let lastTime = performance.now();
-    let lastHudSync = 0;
-
-    const tick = (now: number) => {
-      const rawDt = (now - lastTime) / 1000;
-      lastTime = now;
-      const clampedDt = Math.min(Math.max(rawDt, 0), 0.05);
-      const effectiveDt = pausedRef.current ? 0 : clampedDt * timeScaleRef.current;
-
-      const nextState = computePowertrainStep(
-        presetRef.current,
-        inputsRef.current,
-        speedRef.current,
-        effectiveDt,
-        simStateRef.current.accelerationMs2,
-      );
-      speedRef.current = nextState.speedMs;
-      simStateRef.current = nextState;
-
-      if (now - lastHudSync >= 50) {
-        lastHudSync = now;
-        setHudState(nextState);
-      }
-
-      rafId = requestAnimationFrame(tick);
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, []);
-
-  const switchToPreset = useCallback((nextPreset: VehiclePreset) => {
-    speedRef.current = 0;
-    setActivePresetId(nextPreset.id);
-    setInputs((prev) => ({
-      ...prev,
-      gearIndex: Math.min(prev.gearIndex, Math.max(0, nextPreset.gearRatios.length - 1)),
-      overrides: undefined,
-    }));
-  }, []);
+  const switchToPreset = useCallback(
+    (nextPreset: VehiclePreset) => {
+      const nextInputs: SimInputs = {
+        ...inputs,
+        gearIndex: Math.min(inputs.gearIndex, Math.max(0, nextPreset.gearRatios.length - 1)),
+        overrides: undefined,
+      };
+      setActivePresetId(nextPreset.id);
+      setInputs(nextInputs);
+      resetForPreset(nextPreset, nextInputs);
+    },
+    [inputs, resetForPreset],
+  );
 
   const peakTorqueNm = useMemo(
     () => Math.max(...activePreset.torqueCurve.map((pt) => pt.torqueNm), 1),
@@ -128,7 +79,7 @@ export default function App() {
 
   return (
     <div className="flex h-screen flex-col bg-[#181818] text-white">
-      <TelemetryHeader activePreset={activePreset} hudState={hudState} />
+      <TelemetryHeader activePreset={activePreset} hudState={hudState} thermalState={hudThermal} />
 
       <main className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <section className="relative min-h-[320px] flex-1 lg:min-h-0">
@@ -149,7 +100,7 @@ export default function App() {
           />
         </section>
 
-        <aside className="flex min-h-0 w-full flex-col border-t border-[#303030] bg-[#181818] lg:w-[424px] lg:border-t-0 lg:border-l xl:w-[448px]">
+        <aside className="flex min-h-0 min-w-0 w-full shrink-0 flex-col overflow-hidden border-t border-[#303030] bg-[#181818] lg:w-[424px] lg:border-t-0 lg:border-l xl:w-[448px]">
           <nav className="grid grid-cols-4 border-b border-[#303030] bg-[#202020] text-[12px] font-semibold uppercase tracking-[0.65px]">
             {([
               ['controls', 'Controls'],
@@ -172,7 +123,7 @@ export default function App() {
             ))}
           </nav>
 
-          <div ref={tabScrollRef} className="min-h-0 flex-1 overflow-y-auto p-4">
+          <div ref={tabScrollRef} className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-4">
             {activeTab === 'controls' && (
               <ControlPanel
                 presets={allPresets}
@@ -191,20 +142,25 @@ export default function App() {
                 }}
                 onChangeInputs={setInputs}
                 onTogglePaused={() => setPaused((p) => !p)}
-                onResetSpeed={() => {
-                  speedRef.current = 0;
-                  const next = computePowertrainStep(activePreset, inputs, 0, 0, 0);
-                  simStateRef.current = next;
-                  setHudState(next);
-                }}
+                onResetSpeed={resetSpeed}
                 onChangeTimeScale={setTimeScale}
               />
             )}
             {activeTab === 'math' && (
-              <MathBreakdownPanel preset={activePreset} inputs={inputs} simState={hudState} />
+              <MathBreakdownPanel
+                preset={activePreset}
+                inputs={inputs}
+                simState={hudState}
+                thermalState={hudThermal}
+              />
             )}
             {activeTab === 'charts' && (
-              <PerformanceChart preset={activePreset} inputs={inputs} simState={hudState} />
+              <PerformanceChart
+                preset={activePreset}
+                inputs={inputs}
+                simState={hudState}
+                thermalState={hudThermal}
+              />
             )}
             {activeTab === 'presets' && (
               <PresetsPanel

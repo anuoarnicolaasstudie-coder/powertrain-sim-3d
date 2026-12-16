@@ -22,6 +22,16 @@
   "gearRatios": [1.0],
   "idleRpm": 0,
   "redlineRpm": 14000,
+  "evElectrics": {
+    "polePairs": 4,
+    "statorResistanceOhm": 0.022,
+    "dAxisInductanceH": 0.00018,
+    "qAxisInductanceH": 0.00042,
+    "fluxLinkageWb": 0.095,
+    "busVoltageV": 800,
+    "batteryInternalResistanceOhm": 0.095,
+    "batteryCapacityKwh": 65
+  },
   "torqueCurve": [
     { "rpm": 0, "torqueNm": 310 },
     { "rpm": 2000, "torqueNm": 310 },

@@ -3,9 +3,10 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { PowertrainMode, SimState } from '../../types/powertrain';
 import { POWERTRAIN_Y, computeVisualOmegas } from '../visualSpeed';
+import type { CustomAssetEntry, HybridModelValidation, ModelSlotId } from '../assets/modelRegistry';
 import { createSpurGearGeometry } from '../geometry/spurGear';
 import { GearboxAssembly } from './GearboxAssembly';
-import { WheelAssembly } from './WheelAssembly';
+import { HybridWheelPair } from './HybridWheelAssembly';
 
 interface DrivelineMeshProps {
   simStateRef: React.MutableRefObject<SimState>;
@@ -15,10 +16,12 @@ interface DrivelineMeshProps {
   cutaway: boolean;
   exploded: boolean;
   gearRatio: number;
+  wheelAsset?: CustomAssetEntry;
+  onAssetReport?: (slot: ModelSlotId, report: HybridModelValidation | null) => void;
 }
 
 export function DrivelineMesh({
-  simStateRef, mode, timeScale, paused, cutaway, exploded, gearRatio,
+  simStateRef, mode, timeScale, paused, cutaway, exploded, gearRatio, wheelAsset, onAssetReport,
 }: DrivelineMeshProps) {
   const outputShaftAngleRef = useRef(0);
   const wheelAngleRef = useRef(0);
@@ -194,8 +197,11 @@ export function DrivelineMesh({
           </mesh>
         </group>
 
-        <WheelAssembly zPos={1.0} wheelAngleRef={wheelAngleRef} />
-        <WheelAssembly zPos={-1.0} wheelAngleRef={wheelAngleRef} />
+        <HybridWheelPair
+          wheelAngleRef={wheelAngleRef}
+          asset={wheelAsset}
+          onReport={onAssetReport}
+        />
       </group>
 
       {/* Non-distorting 3D force vectors (F_t flips -X during regen/engine braking) */}

@@ -13,13 +13,15 @@ import {
 } from 'recharts';
 import { rpmToRadPerSec } from '../physics/solver';
 import { sampleTorqueNm } from '../physics/torqueCurves';
-import type { SimInputs, SimState, VehiclePreset } from '../types/powertrain';
+import type { SimInputs, SimState, ThermalState, VehiclePreset } from '../types/powertrain';
+import { CycleDiagnosticsChart } from './CycleDiagnosticsChart';
 import { TractiveForceChart } from './TractiveForceChart';
 
 interface PerformanceChartProps {
   preset: VehiclePreset;
   inputs: SimInputs;
   simState: SimState;
+  thermalState: ThermalState;
 }
 
 interface CurveRow {
@@ -28,8 +30,8 @@ interface CurveRow {
   powerKw: number;
 }
 
-export function PerformanceChart({ preset, inputs, simState }: PerformanceChartProps) {
-  const [chartMode, setChartMode] = useState<'engine' | 'tractive'>('engine');
+export function PerformanceChart({ preset, inputs, simState, thermalState }: PerformanceChartProps) {
+  const [chartMode, setChartMode] = useState<'engine' | 'tractive' | 'cycle'>('engine');
 
   const curveData = useMemo<CurveRow[]>(() => {
     const startRpm = preset.mode === 'EV' ? 0 : preset.idleRpm;
@@ -94,32 +96,49 @@ export function PerformanceChart({ preset, inputs, simState }: PerformanceChartP
       <div className="border border-[#303030] bg-[#262626] p-3">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <span className="text-[11px] font-semibold uppercase tracking-[1.1px] text-[#969696]">
-            {chartMode === 'engine' ? 'Dyno Torque & Power' : 'Tractive Force vs. Road Load'}
+            {chartMode === 'engine'
+              ? 'Dyno Torque & Power'
+              : chartMode === 'tractive'
+                ? 'Tractive Force vs. Road Load'
+                : preset.mode === 'ICE'
+                  ? '4-Stroke Cycle & Shaking'
+                  : 'IPMSM dq-Axis & Losses'}
           </span>
           <div className="inline-flex border border-[#303030] bg-[#181818] text-[10px]">
             <button
               type="button"
               onClick={() => setChartMode('engine')}
-              className={`border-r border-[#303030] px-2.5 py-1 font-semibold uppercase tracking-[0.8px] transition ${
+              className={`border-r border-[#303030] px-2 py-1 font-semibold uppercase tracking-[0.8px] transition ${
                 chartMode === 'engine' ? 'bg-[#da291c] text-white' : 'text-[#969696] hover:text-white'
               }`}
             >
-              Torque & Power
+              Dyno
             </button>
             <button
               type="button"
               onClick={() => setChartMode('tractive')}
-              className={`px-2.5 py-1 font-semibold uppercase tracking-[0.8px] transition ${
+              className={`border-r border-[#303030] px-2 py-1 font-semibold uppercase tracking-[0.8px] transition ${
                 chartMode === 'tractive' ? 'bg-[#da291c] text-white' : 'text-[#969696] hover:text-white'
               }`}
             >
-              Tractive vs Speed
+              Tractive
+            </button>
+            <button
+              type="button"
+              onClick={() => setChartMode('cycle')}
+              className={`px-2 py-1 font-semibold uppercase tracking-[0.8px] transition ${
+                chartMode === 'cycle' ? 'bg-[#da291c] text-white' : 'text-[#969696] hover:text-white'
+              }`}
+            >
+              Cycle / Drive
             </button>
           </div>
         </div>
 
         {chartMode === 'tractive' ? (
           <TractiveForceChart preset={preset} inputs={inputs} simState={simState} />
+        ) : chartMode === 'cycle' ? (
+          <CycleDiagnosticsChart preset={preset} inputs={inputs} simState={simState} thermalState={thermalState} />
         ) : (
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">

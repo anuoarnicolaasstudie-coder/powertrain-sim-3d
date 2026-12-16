@@ -1,13 +1,14 @@
-import type { SimState, VehiclePreset } from '../types/powertrain';
+import type { SimState, ThermalState, VehiclePreset } from '../types/powertrain';
 
 interface TelemetryHeaderProps {
   activePreset: VehiclePreset;
   hudState: SimState;
+  thermalState: ThermalState;
 }
 
 const LED_COUNT = 12;
 
-export function TelemetryHeader({ activePreset, hudState }: TelemetryHeaderProps) {
+export function TelemetryHeader({ activePreset, hudState, thermalState }: TelemetryHeaderProps) {
   const rpmRatio = Math.max(
     0,
     Math.min(1, hudState.engineRpm / Math.max(1, activePreset.redlineRpm)),
@@ -59,30 +60,27 @@ export function TelemetryHeader({ activePreset, hudState }: TelemetryHeaderProps
           })}
         </div>
 
-        {/* Sharp 0px tabular-nums telemetry spec cells (2x2 balanced grid on mobile, fixed min-w on desktop) */}
-        <div className="grid w-full grid-cols-2 gap-1.5 font-mono text-xs tabular-nums sm:flex sm:w-auto sm:flex-wrap sm:items-center">
-          <div className="flex min-w-[118px] items-center justify-between gap-2 border border-[#303030] bg-[#202020] px-2 py-1 xl:min-w-[184px]">
-            <span className="text-[10px] uppercase tracking-[1px] text-[#8f8f8f]">SPD</span>
+        {/* Sharp 0px tabular-nums telemetry spec cells (compact single-row at >= 1280px) */}
+        <div className="grid w-full grid-cols-2 gap-1 font-mono text-xs tabular-nums sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+          <div className="flex min-w-[104px] items-center justify-between gap-1.5 border border-[#303030] bg-[#202020] px-2 py-1">
+            <span className="text-[10px] uppercase tracking-[0.8px] text-[#8f8f8f]">SPD</span>
             <span>
               <span className="font-semibold text-white">
                 {(hudState.speedMs * 3.6).toFixed(1)}
               </span>
               <span className="text-[10px] text-[#969696]"> km/h</span>
-              <span className="ml-1 hidden text-[10px] text-[#666666] xl:inline">
-                ({hudState.speedMs.toFixed(1)} m/s)
-              </span>
             </span>
           </div>
 
-          <div className="flex min-w-[90px] items-center justify-between gap-2 border border-[#303030] bg-[#202020] px-2 py-1">
-            <span className="text-[10px] uppercase tracking-[1px] text-[#8f8f8f]">RPM</span>
+          <div className="flex min-w-[82px] items-center justify-between gap-1.5 border border-[#303030] bg-[#202020] px-2 py-1">
+            <span className="text-[10px] uppercase tracking-[0.8px] text-[#8f8f8f]">RPM</span>
             <span className={`font-semibold ${atRedline ? 'text-[#f13a2c]' : 'text-white'}`}>
               {hudState.engineRpm.toFixed(0)}
             </span>
           </div>
 
-          <div className="hidden min-w-[104px] items-center justify-between gap-2 border border-[#303030] bg-[#202020] px-2 py-1 sm:flex">
-            <span className="text-[10px] uppercase tracking-[1px] text-[#8f8f8f]">TRQ</span>
+          <div className="hidden min-w-[96px] items-center justify-between gap-1.5 border border-[#303030] bg-[#202020] px-2 py-1 sm:flex">
+            <span className="text-[10px] uppercase tracking-[0.8px] text-[#8f8f8f]">TRQ</span>
             <span>
               <span className="font-semibold text-[#4c98b9]">
                 {hudState.engineTorqueNm.toFixed(0)}
@@ -91,8 +89,8 @@ export function TelemetryHeader({ activePreset, hudState }: TelemetryHeaderProps
             </span>
           </div>
 
-          <div className="flex min-w-[104px] items-center justify-between gap-2 border border-[#303030] bg-[#202020] px-2 py-1">
-            <span className="text-[10px] uppercase tracking-[1px] text-[#8f8f8f]">PWR</span>
+          <div className="flex min-w-[96px] items-center justify-between gap-1.5 border border-[#303030] bg-[#202020] px-2 py-1">
+            <span className="text-[10px] uppercase tracking-[0.8px] text-[#8f8f8f]">PWR</span>
             <span>
               <span className="font-semibold text-[#f6e500]">
                 {(hudState.enginePowerW / 1000).toFixed(1)}
@@ -101,8 +99,8 @@ export function TelemetryHeader({ activePreset, hudState }: TelemetryHeaderProps
             </span>
           </div>
 
-          <div className="flex min-w-[116px] items-center justify-between gap-2 border border-[#303030] bg-[#202020] px-2 py-1">
-            <span className="text-[10px] uppercase tracking-[1px] text-[#8f8f8f]">ACC</span>
+          <div className="flex min-w-[104px] items-center justify-between gap-1.5 border border-[#303030] bg-[#202020] px-2 py-1">
+            <span className="text-[10px] uppercase tracking-[0.8px] text-[#8f8f8f]">ACC</span>
             <span>
               <span
                 className={`font-semibold ${
@@ -112,6 +110,18 @@ export function TelemetryHeader({ activePreset, hudState }: TelemetryHeaderProps
                 {hudState.accelerationMs2.toFixed(2)}
               </span>
               <span className="text-[10px] text-[#969696]"> m/s²</span>
+            </span>
+          </div>
+
+          <div className="hidden min-w-[82px] items-center justify-between gap-1.5 border border-[#303030] bg-[#202020] px-2 py-1 lg:flex">
+            <span className="text-[10px] uppercase tracking-[0.8px] text-[#8f8f8f]">
+              {isIce ? 'TMP' : 'SOC'}
+            </span>
+            <span>
+              <span className={`font-semibold ${isIce && thermalState.coreTempC > 105 ? 'text-[#f13a2c]' : 'text-[#03904a]'}`}>
+                {isIce ? thermalState.coreTempC.toFixed(0) : (thermalState.batterySoc * 100).toFixed(1)}
+              </span>
+              <span className="text-[10px] text-[#969696]">{isIce ? '°C' : '%'}</span>
             </span>
           </div>
         </div>

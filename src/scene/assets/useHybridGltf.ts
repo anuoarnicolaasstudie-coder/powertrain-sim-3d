@@ -38,7 +38,7 @@ function inspectScene(
   let triangleCount = 0;
 
   scene.traverse((obj) => {
-    if (obj.name && required.includes(obj.name)) {
+    if (obj.name && !nodes[obj.name]) {
       nodes[obj.name] = obj;
     }
     const mesh = obj as THREE.Mesh;
@@ -76,6 +76,7 @@ export function useHybridGltf(
   slot: ModelSlotId,
   url: string | null,
   onReport?: (slot: ModelSlotId, report: HybridModelValidation | null) => void,
+  allowDraco = false,
 ): LoadedHybridGltf | null {
   const [loaded, setLoaded] = useState<LoadedHybridGltf | null>(null);
 
@@ -89,22 +90,25 @@ export function useHybridGltf(
     let cancelled = false;
     let mountedScene: THREE.Group | null = null;
 
-    const draco = new DRACOLoader();
-    draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
     const loader = new GLTFLoader();
-    loader.setDRACOLoader(draco);
+    let draco: DRACOLoader | null = null;
+    if (allowDraco) {
+      draco = new DRACOLoader();
+      draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+      loader.setDRACOLoader(draco);
+    }
 
     loader.load(
       url,
       (gltf) => {
         if (cancelled) {
           disposeObject3D(gltf.scene);
-          draco.dispose();
+          draco?.dispose();
           return;
         }
         const cloned = gltf.scene.clone(true);
         disposeObject3D(gltf.scene);
-        draco.dispose();
+        draco?.dispose();
 
         const { nodes, validation } = inspectScene(cloned, slot);
         mountedScene = cloned;
@@ -113,7 +117,7 @@ export function useHybridGltf(
       },
       undefined,
       (err) => {
-        draco.dispose();
+        draco?.dispose();
         if (cancelled) return;
         const message = err instanceof Error ? err.message : 'Failed to parse GLB/GLTF asset.';
         setLoaded(null);
@@ -134,7 +138,7 @@ export function useHybridGltf(
         mountedScene = null;
       }
     };
-  }, [slot, url, onReport]);
+  }, [slot, url, onReport, allowDraco]);
 
   return loaded;
 }

@@ -6,6 +6,62 @@ export interface TorqueCurvePoint {
   torqueNm: number;
 }
 
+export interface IceGeometrySpec {
+  cylinders: number;
+  boreM: number;
+  strokeM: number;
+  conRodLengthM: number;
+  compressionRatio: number;
+  reciprocatingMassKg: number;
+  firingOrder: number[];
+}
+
+export interface EvElectricsSpec {
+  polePairs: number;
+  statorResistanceOhm: number;
+  dAxisInductanceH: number;
+  qAxisInductanceH: number;
+  fluxLinkageWb: number;
+  busVoltageV: number;
+  batteryInternalResistanceOhm: number;
+  batteryCapacityKwh: number;
+}
+
+export interface IceCycleTelemetry {
+  displacementM3: number;
+  meanPistonSpeedMs: number;
+  bmepPa: number;
+  fmepPa: number;
+  imepPa: number;
+  mechanicalEfficiency: number;
+  peakCylinderPressurePa: number;
+  thermalEfficiency: number;
+  bsfcKgPerJ: number;
+  heatRejectionW: number;
+  primaryShakePeakN: number;
+  secondaryShakePeakN: number;
+}
+
+export interface EvDriveTelemetry {
+  idCurrentA: number;
+  iqCurrentA: number;
+  phaseVoltagePeakV: number;
+  copperLossW: number;
+  coreLossW: number;
+  inverterLossW: number;
+  driveEfficiency: number;
+  dcCurrentA: number;
+  terminalVoltageV: number;
+  electricalPowerW: number;
+  heatRejectionW: number;
+}
+
+export interface ThermalState {
+  coreTempC: number;
+  auxTempC: number;
+  batterySoc: number;
+}
+
 export interface VehiclePreset {
   id: string;
   name: string;
@@ -23,7 +79,6 @@ export interface VehiclePreset {
   idleRpm: number;
   redlineRpm: number;
   torqueCurve: TorqueCurvePoint[];
-  // Optional textbook longitudinal dynamics parameters (backwards-compatible)
   drivetrainLayout?: DrivetrainLayout;
   wheelbaseM?: number;
   cgHeightM?: number;
@@ -32,6 +87,8 @@ export interface VehiclePreset {
   engineInertiaKgM2?: number;
   wheelInertiaKgM2?: number;
   engineBrakingNm?: number;
+  iceGeometry?: IceGeometrySpec;
+  evElectrics?: EvElectricsSpec;
 }
 
 export interface SimOverrides {

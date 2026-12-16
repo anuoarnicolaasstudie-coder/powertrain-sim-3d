@@ -1,0 +1,40 @@
+{
+  "ice": {
+    "displayScale": 2.65,
+    "crankRadiusM": 0.043000000000000003,
+    "rodLengthM": 0.14400000000000002,
+    "boreM": 0.08600000000000001,
+    "strokeM": 0.08600000000000001,
+    "cylX_M": [
+      -0.144,
+      -0.048,
+      0.048,
+      0.144
+    ],
+    "camY_M": 0.342,
+    "intakeCamZ_M": 0.056,
+    "exhaustCamZ_M": -0.056,
+    "valveSeatY_M": 0.232,
+    "valveSeatZ_M": 0.021,
+    "valveAngleRad": 0.314159,
+    "maxValveLiftM": 0.0095,
+    "glbBytes": 1048720,
+    "totalTriangles": 67134
+  },
+  "ev": {
+    "displayScale": 2.65,
+    "statorOdMm": 252.0,
+    "rotorOdMm": 155.0,
+    "poleCount": 8,
+    "slotCount": 24,
+    "glbBytes": 296168,
+    "totalTriangles": 16028
+  },
+  "wheel": {
+    "displayScale": 1.412698,
+    "tireRadiusMm": 315.0,
+    "wheelZ_Mm": 707.865,
+    "glbBytes": 246080,
+    "totalTriangles": 14976
+  }
+}

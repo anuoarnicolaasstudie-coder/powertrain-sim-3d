@@ -1,5 +1,6 @@
 import icePresetRaw from './ice-2l-na.json';
 import evPresetRaw from './ev-150kw.json';
+import { validateOptionalMachineSpecs } from './validateSpecs';
 import type {
   DrivetrainLayout,
   PowertrainMode,
@@ -128,6 +129,7 @@ export function validatePreset(raw: unknown): PresetValidationResult {
   }
 
   validateOptionalDynamics(obj, errors);
+  const { iceGeometry, evElectrics } = validateOptionalMachineSpecs(obj, errors);
 
   const curve: TorqueCurvePoint[] = [];
   if (!Array.isArray(obj.torqueCurve) || obj.torqueCurve.length < 2) {
@@ -182,6 +184,8 @@ export function validatePreset(raw: unknown): PresetValidationResult {
       engineInertiaKgM2: obj.engineInertiaKgM2 as number | undefined,
       wheelInertiaKgM2: obj.wheelInertiaKgM2 as number | undefined,
       engineBrakingNm: obj.engineBrakingNm as number | undefined,
+      iceGeometry,
+      evElectrics,
     },
   };
 }

@@ -1,12 +1,14 @@
 import { useMemo } from 'react';
 import katex from 'katex';
 import { AIR_DENSITY_KGM3, GRAVITY_MS2, resolveVehicleParams } from '../physics/solver';
-import type { SimInputs, SimState, VehiclePreset } from '../types/powertrain';
+import type { SimInputs, SimState, ThermalState, VehiclePreset } from '../types/powertrain';
+import { ThermodynamicsMathCard } from './ThermodynamicsMathCard';
 
 interface MathBreakdownPanelProps {
   preset: VehiclePreset;
   inputs: SimInputs;
   simState: SimState;
+  thermalState: ThermalState;
 }
 
 function KaTeXBlock({ tex, displayMode = true }: { tex: string; displayMode?: boolean }) {
@@ -14,10 +16,10 @@ function KaTeXBlock({ tex, displayMode = true }: { tex: string; displayMode?: bo
     () => katex.renderToString(tex, { throwOnError: false, displayMode }),
     [tex, displayMode],
   );
-  return <div className="overflow-x-auto py-0.5" dangerouslySetInnerHTML={{ __html: html }} />;
+  return <div className="max-w-full min-w-0 overflow-x-auto py-0.5" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-export function MathBreakdownPanel({ preset, inputs, simState }: MathBreakdownPanelProps) {
+export function MathBreakdownPanel({ preset, inputs, simState, thermalState }: MathBreakdownPanelProps) {
   const p = resolveVehicleParams(preset, inputs);
   const gradeRad = inputs.roadGradeRad;
   const f = simState.forces;
@@ -119,10 +121,10 @@ export function MathBreakdownPanel({ preset, inputs, simState }: MathBreakdownPa
           2. Equivalent Mass, Driveline & Tire Traction Limit
         </div>
         <KaTeXBlock
-          tex={`m_{\\text{eq}} = m + \\frac{I_w}{r_w^2} + \\frac{I_e\\,i_{\\text{tot}}^2\\,\\eta_t}{r_w^2} = ${p.massKg.toFixed(0)} + ${(p.wheelInertiaKgM2 / (preset.wheelRadiusM * preset.wheelRadiusM)).toFixed(1)} + ${((p.engineInertiaKgM2 * simState.totalRatio * simState.totalRatio * preset.drivelineEfficiency) / (preset.wheelRadiusM * preset.wheelRadiusM)).toFixed(1)} = ${simState.equivalentMassKg.toFixed(1)}\\;\\text{kg}`}
+          tex={`m_{\\text{eq}} = m + \\frac{I_w + I_e i_{\\text{tot}}^2 \\eta_t}{r_w^2} = ${p.massKg.toFixed(0)} + ${((p.wheelInertiaKgM2 + p.engineInertiaKgM2 * simState.totalRatio * simState.totalRatio * preset.drivelineEfficiency) / (preset.wheelRadiusM * preset.wheelRadiusM)).toFixed(1)} = ${simState.equivalentMassKg.toFixed(1)}\\;\\text{kg}`}
         />
         <KaTeXBlock
-          tex={`F_{t,\\max} = \\mu\\,F_{z,\\text{drive}} = ${simState.maxTractiveForceN.toFixed(1)}\\;\\text{N},\\quad F_t = \\operatorname{clamp}\\!\\left(\\frac{T_e\\,i_{\\text{tot}}\\,\\eta_t}{r_w},\\,\\pm F_{t,\\max}\\right) = ${f.tractiveForceN.toFixed(1)}\\;\\text{N}`}
+          tex={`F_{t,\\max} = ${simState.maxTractiveForceN.toFixed(1)}\\;\\text{N},\\quad F_t = ${f.tractiveForceN.toFixed(1)}\\;\\text{N}`}
         />
       </div>
 
@@ -132,12 +134,19 @@ export function MathBreakdownPanel({ preset, inputs, simState }: MathBreakdownPa
           3. Resistive Forces & Longitudinal Acceleration
         </div>
         <KaTeXBlock
-          tex={`F_{\\text{roll}} = ${f.rollingResistanceN.toFixed(1)}\\;\\text{N},\\quad F_{\\text{drag}} = \\tfrac{1}{2}\\rho\\,C_d\\,A\\,v^2 = ${f.aeroDragN.toFixed(1)}\\;\\text{N},\\quad F_{\\text{grade}} = m\\,g\\sin\\alpha = ${f.gradeForceN.toFixed(1)}\\;\\text{N}`}
+          tex={`F_{\\text{roll}} = ${f.rollingResistanceN.toFixed(0)}\\;\\text{N},\\; F_{\\text{drag}} = ${f.aeroDragN.toFixed(0)}\\;\\text{N},\\; F_{\\text{grade}} = ${f.gradeForceN.toFixed(0)}\\;\\text{N}`}
         />
         <KaTeXBlock
-          tex={`a = \\frac{F_t - (F_{\\text{roll}} + F_{\\text{drag}} + F_{\\text{grade}})}{m_{\\text{eq}}} = \\frac{${f.tractiveForceN.toFixed(1)} - ${f.totalResistanceN.toFixed(1)}}{${simState.equivalentMassKg.toFixed(1)}} = ${simState.accelerationMs2.toFixed(2)}\\;\\text{m/s}^2`}
+          tex={`a = \\frac{F_t - F_{\\text{res}}}{m_{\\text{eq}}} = \\frac{${f.tractiveForceN.toFixed(0)} - ${f.totalResistanceN.toFixed(0)}}{${simState.equivalentMassKg.toFixed(1)}} = ${simState.accelerationMs2.toFixed(2)}\\;\\text{m/s}^2`}
         />
       </div>
+
+      <ThermodynamicsMathCard
+        preset={preset}
+        inputs={inputs}
+        simState={simState}
+        thermalState={thermalState}
+      />
     </div>
   );
 }

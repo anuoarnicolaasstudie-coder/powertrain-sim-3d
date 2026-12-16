@@ -201,13 +201,13 @@ export function GearboxAssembly({
         </mesh>
       </group>
 
-      {/* Stage 1 Input Shaft & Gear */}
+      {/* Stage 1 Input Shaft & Gear (shaft reaches flywheel / motor output hub with zero gap) */}
       <group ref={inputGearRef} name="InputGear" position={[0.16, 0, 0]}>
         <mesh geometry={spec.inGeo} rotation={[0, Math.PI / 2, 0]} castShadow>
           <meshStandardMaterial color="#4c98b9" metalness={0.86} roughness={0.22} />
         </mesh>
-        <mesh position={[0.12, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.04, 0.04, 0.36, 16]} />
+        <mesh position={[0.20, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.04, 0.04, 0.54, 16]} />
           <meshStandardMaterial color="#e2e8f0" metalness={0.9} roughness={0.2} />
         </mesh>
       </group>
