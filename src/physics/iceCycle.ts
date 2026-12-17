@@ -170,7 +170,7 @@ export function sampleIceCycleTraces(
   // Calibrate Wiebe combustion boost scale so closed P-V work matches imepPa * V_d_cyl
   const intakeP = ATM_PRESSURE_PA * (0.4 + 0.58 * throttle);
   const tdcBurnStart = (346 * Math.PI) / 180;
-  const burnDur = (48 * Math.PI) / 180;
+  const burnDur = (42 * Math.PI) / 180;
   const rawPressure = (th: number, boost: number): number => {
     const a = ((th % (4 * Math.PI)) + 4 * Math.PI) % (4 * Math.PI);
     const kin = computeSliderCrank(a, r, g.conRodLengthM, 0, 0);
@@ -180,15 +180,16 @@ export function sampleIceCycleTraces(
     if (a < 3 * Math.PI) {
       const xb = 1 - Math.exp(-5 * Math.min(1, (a - tdcBurnStart) / burnDur) ** 3);
       const motored = intakeP * Math.pow(g.compressionRatio / vRatio, GAMMA_EXP);
-      return motored + boost * xb * Math.pow(1 / vRatio, 1.15);
+      return motored + boost * xb * Math.pow(1 / vRatio, 1.2);
     }
     return ATM_PRESSURE_PA * 1.04;
   };
 
-  const dTheta = (4 * Math.PI) / numPoints;
+  const integSteps = Math.max(numPoints, 360);
+  const dTheta = (4 * Math.PI) / integSteps;
   let wBase = 0;
   let wUnit = 0;
-  for (let k = 0; k < numPoints; k += 1) {
+  for (let k = 0; k < integSteps; k += 1) {
     const a = (k + 0.5) * dTheta;
     const dPin = computeSliderCrank(a, r, g.conRodLengthM, 0, 0).dPinYdThetaM;
     const dV = area * (-dPin) * dTheta;
@@ -198,10 +199,20 @@ export function sampleIceCycleTraces(
   const targetWorkJ = Math.max(0, telem.imepPa) * cylDispM3;
   const boostPa = wUnit > 1e-12 ? Math.max(0, (targetWorkJ - wBase) / wUnit) : 0;
 
+  // Build ordered crank angles with fine 2-deg sampling around firing TDC (340..420 deg)
+  const baseStepDeg = 720 / numPoints;
+  const degSet = new Set<number>();
+  for (let k = 0; k <= numPoints; k += 1) {
+    degSet.add(Math.round(k * baseStepDeg));
+  }
+  for (let d = 340; d <= 420; d += 2) {
+    degSet.add(d);
+  }
+  const crankAnglesDeg = Array.from(degSet).sort((a, b) => a - b);
+
   void normalizedPressureShape;
   const rows: IceCycleTracePoint[] = [];
-  for (let k = 0; k <= numPoints; k += 1) {
-    const deg = (720 * k) / numPoints;
+  for (const deg of crankAnglesDeg) {
     const th = (deg * Math.PI) / 180;
     const kin1 = computeSliderCrank(th, r, g.conRodLengthM, omega, g.reciprocatingMassKg);
     const p1 = rawPressure(th, boostPa);

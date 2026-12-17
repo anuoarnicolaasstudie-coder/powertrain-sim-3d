@@ -1,5 +1,6 @@
-import { useState, type CSSProperties } from 'react';
-import type { PowertrainMode, SimInputs, SimOverrides, VehiclePreset } from '../types/powertrain';
+import type { CSSProperties } from 'react';
+import type { PowertrainMode, SimInputs, VehiclePreset } from '../types/powertrain';
+import { ParameterOverrides } from './ParameterOverrides';
 
 interface ControlPanelProps {
   presets: VehiclePreset[];
@@ -7,41 +8,27 @@ interface ControlPanelProps {
   inputs: SimInputs;
   paused: boolean;
   timeScale: number;
+  dynoPullActive: boolean;
   onSelectPreset: (presetId: string) => void;
   onQuickModeSwitch: (mode: PowertrainMode) => void;
   onChangeInputs: (next: SimInputs) => void;
   onTogglePaused: () => void;
   onResetSpeed: () => void;
+  onResetThermal: () => void;
+  onToggleDynoPull: () => void;
   onChangeTimeScale: (scale: number) => void;
 }
 
 const TIME_SCALES = [0.1, 0.25, 1];
 
-const OVERRIDE_FIELDS: Array<{
-  key: keyof SimOverrides; label: string; unit: string; min: number; max: number; step: number; decimals: number; fallback: number;
-}> = [
-  { key: 'tireFrictionCoeff', label: 'Tire Grip μ', unit: '', min: 0.2, max: 1.2, step: 0.05, decimals: 2, fallback: 0.95 },
-  { key: 'massKg', label: 'Mass m (kg)', unit: 'kg', min: 600, max: 3500, step: 25, decimals: 0, fallback: 1400 },
-  { key: 'finalDriveRatio', label: 'Final Drive iᶠ', unit: '', min: 2.0, max: 12.0, step: 0.1, decimals: 2, fallback: 4.1 },
-  { key: 'dragCoeff', label: 'Drag Coeff Cᵈ', unit: '', min: 0.15, max: 0.65, step: 0.01, decimals: 2, fallback: 0.3 },
-  { key: 'frontalAreaM2', label: 'Frontal Area A', unit: 'm²', min: 1.4, max: 4.0, step: 0.05, decimals: 2, fallback: 2.25 },
-];
-
 export function ControlPanel({
-  presets, activePreset, inputs, paused, timeScale,
+  presets, activePreset, inputs, paused, timeScale, dynoPullActive,
   onSelectPreset, onQuickModeSwitch, onChangeInputs,
-  onTogglePaused, onResetSpeed, onChangeTimeScale,
+  onTogglePaused, onResetSpeed, onResetThermal, onToggleDynoPull, onChangeTimeScale,
 }: ControlPanelProps) {
-  const [showOverrides, setShowOverrides] = useState(false);
-
   const isIce = activePreset.mode === 'ICE';
   const modeAccentHex = isIce ? '#da291c' : '#4c98b9';
   const gradeDeg = (inputs.roadGradeRad * 180) / Math.PI;
-  const overrides = inputs.overrides ?? {};
-
-  const updateOverride = (key: keyof SimOverrides, value: number | undefined) => {
-    onChangeInputs({ ...inputs, overrides: { ...overrides, [key]: value } });
-  };
 
   return (
     <div className="space-y-4 text-sm">
@@ -84,42 +71,67 @@ export function ControlPanel({
         </select>
       </div>
 
-      {/* Dyno Playback & Time Scale */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border border-[#303030] bg-[#262626] p-3">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onTogglePaused}
-            className={`border px-3 py-1.5 text-[11px] font-bold uppercase tracking-[1.2px] transition ${
-              paused
-                ? 'border-[#03904a] bg-[#03904a] text-white hover:opacity-90'
-                : 'border-[#da291c] bg-[#da291c] text-white hover:bg-[#b01e0a]'
-            }`}
-          >
-            {paused ? 'Resume' : 'Pause'}
-          </button>
-          <button
-            type="button"
-            onClick={onResetSpeed}
-            className="border border-[#3d3d3d] bg-[#202020] px-2.5 py-1.5 font-mono text-[11px] font-medium text-white transition hover:border-white"
-          >
-            Zero Speed (v = 0)
-          </button>
-        </div>
-        <div className="inline-flex border border-[#303030] bg-[#181818]">
-          {TIME_SCALES.map((scale) => (
+      {/* Dyno Playback, WOT Pull & Time Scale */}
+      <div className="space-y-2.5 border border-[#303030] bg-[#262626] p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
-              key={scale}
               type="button"
-              onClick={() => onChangeTimeScale(scale)}
-              className={`border-r border-[#303030] px-2.5 py-1 font-mono text-[11px] font-semibold transition last:border-r-0 ${
-                timeScale === scale ? 'bg-white text-[#181818]' : 'text-[#969696] hover:text-white'
+              onClick={onTogglePaused}
+              className={`border px-3 py-1.5 text-[11px] font-bold uppercase tracking-[1.2px] transition ${
+                paused
+                  ? 'border-[#03904a] bg-[#03904a] text-white hover:opacity-90'
+                  : 'border-[#3d3d3d] bg-[#202020] text-white hover:border-white'
               }`}
             >
-              {scale}x
+              {paused ? 'Resume' : 'Pause'}
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={onResetSpeed}
+              className="border border-[#3d3d3d] bg-[#202020] px-2.5 py-1.5 font-mono text-[11px] font-medium text-white transition hover:border-white"
+            >
+              Zero Speed
+            </button>
+            <button
+              type="button"
+              onClick={onResetThermal}
+              className="border border-[#3d3d3d] bg-[#202020] px-2.5 py-1.5 font-mono text-[11px] font-medium text-white transition hover:border-white"
+            >
+              Reset Thermal
+            </button>
+          </div>
+          <div className="inline-flex border border-[#303030] bg-[#181818]">
+            {TIME_SCALES.map((scale) => (
+              <button
+                key={scale}
+                type="button"
+                onClick={() => onChangeTimeScale(scale)}
+                className={`border-r border-[#303030] px-2 py-1 font-mono text-[11px] font-semibold transition last:border-r-0 ${
+                  timeScale === scale ? 'bg-white text-[#181818]' : 'text-[#969696] hover:text-white'
+                }`}
+              >
+                {scale}x
+              </button>
+            ))}
+          </div>
         </div>
+
+        <button
+          type="button"
+          onClick={onToggleDynoPull}
+          aria-pressed={dynoPullActive}
+          className={`flex w-full items-center justify-between border px-3 py-2 text-[12px] font-bold uppercase tracking-[1.4px] transition ${
+            dynoPullActive
+              ? 'border-[#f6e500] bg-[#b01e0a] text-white'
+              : 'border-[#da291c] bg-[#da291c] text-white hover:bg-[#b01e0a]'
+          }`}
+        >
+          <span>WOT DYNO PULL</span>
+          <span className="font-mono text-[10px] tracking-[1px]">
+            {dynoPullActive ? 'ACTIVE · AUTO-SHIFT' : isIce ? 'G1→G6 LAUNCH' : '0→MAX LAUNCH'}
+          </span>
+        </button>
       </div>
 
       {/* Primary Driver Inputs */}
@@ -134,7 +146,11 @@ export function ControlPanel({
             </span>
           </div>
           <input
-            aria-label="Throttle" type="range" min={0} max={100} step={1}
+            aria-label="Throttle"
+            type="range"
+            min={0}
+            max={100}
+            step={1}
             value={Math.round(inputs.throttle * 100)}
             onChange={(e) => onChangeInputs({ ...inputs, throttle: Number(e.target.value) / 100 })}
             style={{ '--slider-accent': modeAccentHex } as CSSProperties}
@@ -189,7 +205,11 @@ export function ControlPanel({
             </span>
           </div>
           <input
-            aria-label="Road Grade" type="range" min={-15} max={20} step={0.5}
+            aria-label="Road Grade"
+            type="range"
+            min={-15}
+            max={20}
+            step={0.5}
             value={Number(gradeDeg.toFixed(1))}
             onChange={(e) => onChangeInputs({ ...inputs, roadGradeRad: (Number(e.target.value) * Math.PI) / 180 })}
             style={{ '--slider-accent': '#03904a' } as CSSProperties}
@@ -198,49 +218,12 @@ export function ControlPanel({
         </div>
       </div>
 
-      {/* Collapsible SI Overrides (including Tire Grip mu) */}
-      <div className="border border-[#303030] bg-[#262626] p-4">
-        <button
-          type="button"
-          onClick={() => setShowOverrides((prev) => !prev)}
-          className="flex w-full items-center justify-between text-[11px] font-semibold uppercase tracking-[1.1px] text-[#969696] hover:text-white"
-        >
-          <span>Parameter Overrides (SI)</span>
-          <span className="font-mono text-sm text-white">{showOverrides ? '−' : '+'}</span>
-        </button>
-
-        {showOverrides && (
-          <div className="mt-3 space-y-3 border-t border-[#303030] pt-3 text-xs">
-            {OVERRIDE_FIELDS.map((field) => {
-              const value = overrides[field.key] ?? activePreset[field.key] ?? field.fallback;
-              return (
-                <div key={field.key}>
-                  <div className="mb-1.5 flex justify-between">
-                    <span className="text-[#969696]">{field.label}</span>
-                    <span className="font-mono tabular-nums text-white">
-                      {value.toFixed(field.decimals)}
-                      {field.unit ? ` ${field.unit}` : ''}
-                    </span>
-                  </div>
-                  <input
-                    aria-label={field.label} type="range" min={field.min} max={field.max} step={field.step}
-                    value={value} onChange={(e) => updateOverride(field.key, Number(e.target.value))}
-                    style={{ '--slider-accent': modeAccentHex } as CSSProperties}
-                    className="sim-slider"
-                  />
-                </div>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => onChangeInputs({ ...inputs, overrides: undefined })}
-              className="w-full border border-[#3d3d3d] bg-[#202020] py-2 text-[11px] font-bold uppercase tracking-[1.2px] text-white transition hover:border-white"
-            >
-              Reset Overrides
-            </button>
-          </div>
-        )}
-      </div>
+      <ParameterOverrides
+        activePreset={activePreset}
+        inputs={inputs}
+        modeAccentHex={modeAccentHex}
+        onChangeInputs={onChangeInputs}
+      />
     </div>
   );
 }

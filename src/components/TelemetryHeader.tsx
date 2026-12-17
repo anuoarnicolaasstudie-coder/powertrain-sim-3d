@@ -18,7 +18,7 @@ export function TelemetryHeader({ activePreset, hudState, thermalState }: Teleme
   const isIce = activePreset.mode === 'ICE';
 
   return (
-    <header className="border-t-2 border-t-[#da291c] border-b border-b-[#303030] bg-[#181818] px-4 py-2">
+    <header className="select-none border-t-2 border-t-[#da291c] border-b border-b-[#303030] bg-[#181818] px-4 py-2">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex items-center gap-3">
           <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className="h-5 w-5" />
@@ -35,7 +35,7 @@ export function TelemetryHeader({ activePreset, hudState, thermalState }: Teleme
             >
               {activePreset.mode}
             </span>
-            <span className="hidden text-xs text-[#969696] md:inline">{activePreset.name}</span>
+            <span className="hidden max-w-[185px] truncate text-xs text-[#969696] md:inline xl:max-w-none">{activePreset.name}</span>
           </div>
         </div>
 

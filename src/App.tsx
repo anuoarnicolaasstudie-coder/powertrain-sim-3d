@@ -34,6 +34,7 @@ export default function App() {
   const [inputs, setInputs] = useState<SimInputs>(INITIAL_INPUTS);
   const [paused, setPaused] = useState(false);
   const [timeScale, setTimeScale] = useState(1);
+  const [dynoPullActive, setDynoPullActive] = useState(false);
   const [cutaway, setCutaway] = useState(true);
   const [exploded, setExploded] = useState(false);
   const [activeTab, setActiveTab] = useState<HudTab>('controls');
@@ -47,12 +48,8 @@ export default function App() {
   } = useCustomAssets();
 
   const tabScrollRef = useRef<HTMLDivElement>(null);
-  const { simStateRef, hudState, hudThermal, resetForPreset, resetSpeed } = usePowertrainSim(
-    activePreset,
-    inputs,
-    paused,
-    timeScale,
-  );
+  const { simStateRef, hudState, hudThermal, resetForPreset, resetSpeed, resetThermal } =
+    usePowertrainSim(activePreset, inputs, paused, timeScale, dynoPullActive, setInputs);
 
   useEffect(() => {
     tabScrollRef.current?.scrollTo({ top: 0 });
@@ -65,12 +62,44 @@ export default function App() {
         gearIndex: Math.min(inputs.gearIndex, Math.max(0, nextPreset.gearRatios.length - 1)),
         overrides: undefined,
       };
+      setDynoPullActive(false);
       setActivePresetId(nextPreset.id);
       setInputs(nextInputs);
       resetForPreset(nextPreset, nextInputs);
     },
     [inputs, resetForPreset],
   );
+
+  const handleManualInputsChange = useCallback(
+    (next: SimInputs) => {
+      if (dynoPullActive && (next.throttle !== inputs.throttle || next.gearIndex !== inputs.gearIndex)) {
+        setDynoPullActive(false);
+      }
+      setInputs(next);
+    },
+    [dynoPullActive, inputs.throttle, inputs.gearIndex],
+  );
+
+  const handleToggleDynoPull = useCallback(() => {
+    if (dynoPullActive) {
+      setDynoPullActive(false);
+      return;
+    }
+    const startInputs: SimInputs = {
+      ...inputs,
+      gearIndex: 0,
+      throttle: 0.05,
+    };
+    setPaused(false);
+    setInputs(startInputs);
+    resetSpeed(startInputs);
+    setDynoPullActive(true);
+  }, [dynoPullActive, inputs, resetSpeed]);
+
+  const handleResetSpeed = useCallback(() => {
+    setDynoPullActive(false);
+    resetSpeed();
+  }, [resetSpeed]);
 
   const peakTorqueNm = useMemo(
     () => Math.max(...activePreset.torqueCurve.map((pt) => pt.torqueNm), 1),
@@ -89,6 +118,7 @@ export default function App() {
             peakTorqueNm={peakTorqueNm}
             gearRatio={hudState.gearRatio}
             throttle={inputs.throttle}
+            coreTempC={hudThermal.coreTempC}
             timeScale={timeScale}
             paused={paused}
             cutaway={cutaway}
@@ -101,7 +131,7 @@ export default function App() {
         </section>
 
         <aside className="flex min-h-0 min-w-0 w-full shrink-0 flex-col overflow-hidden border-t border-[#303030] bg-[#181818] lg:w-[424px] lg:border-t-0 lg:border-l xl:w-[448px]">
-          <nav className="grid grid-cols-4 border-b border-[#303030] bg-[#202020] text-[12px] font-semibold uppercase tracking-[0.65px]">
+          <nav className="grid select-none grid-cols-4 border-b border-[#303030] bg-[#202020] text-[12px] font-semibold uppercase tracking-[0.65px]">
             {([
               ['controls', 'Controls'],
               ['math', 'Math'],
@@ -131,6 +161,7 @@ export default function App() {
                 inputs={inputs}
                 paused={paused}
                 timeScale={timeScale}
+                dynoPullActive={dynoPullActive}
                 onSelectPreset={(id) => {
                   const found = allPresets.find((p) => p.id === id);
                   if (found) switchToPreset(found);
@@ -140,9 +171,11 @@ export default function App() {
                   const match = allPresets.find((p) => p.mode === mode);
                   if (match) switchToPreset(match);
                 }}
-                onChangeInputs={setInputs}
+                onChangeInputs={handleManualInputsChange}
                 onTogglePaused={() => setPaused((p) => !p)}
-                onResetSpeed={resetSpeed}
+                onResetSpeed={handleResetSpeed}
+                onResetThermal={resetThermal}
+                onToggleDynoPull={handleToggleDynoPull}
                 onChangeTimeScale={setTimeScale}
               />
             )}

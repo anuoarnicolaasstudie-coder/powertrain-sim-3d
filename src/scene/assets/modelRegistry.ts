@@ -1,4 +1,4 @@
-export type ModelSlotId = 'ice' | 'ev' | 'wheel';
+export type ModelSlotId = 'ice' | 'ev' | 'gearbox' | 'wheel';
 
 export interface ModelSlotConfig {
   id: ModelSlotId;
@@ -49,6 +49,22 @@ export const MODEL_SLOTS: Record<ModelSlotId, ModelSlotConfig> = {
     requiredNodes: ['EvMotor', 'Rotor'],
     description: 'Stator housing, inverter, HV cables, and rotating rotor core (+X axis).',
   },
+  gearbox: {
+    id: 'gearbox',
+    label: 'Gearbox & Differential',
+    defaultPath: 'models/gearbox-diff.glb',
+    requiredNodes: [
+      'GearboxHousing',
+      'InputShaft',
+      'CounterShaft',
+      'OutputShaft',
+      'Driveshaft',
+      'DiffHousing',
+      'DiffPinion',
+      'DiffRingCarrier',
+    ],
+    description: '6-speed coaxial manual gearbox, synchros, Cardan driveshaft & bevel diff.',
+  },
   wheel: {
     id: 'wheel',
     label: 'Wheel & Brake Pair',
@@ -61,5 +77,6 @@ export const MODEL_SLOTS: Record<ModelSlotId, ModelSlotConfig> = {
 export const MODEL_SLOT_LIST: ModelSlotConfig[] = [
   MODEL_SLOTS.ice,
   MODEL_SLOTS.ev,
+  MODEL_SLOTS.gearbox,
   MODEL_SLOTS.wheel,
 ];

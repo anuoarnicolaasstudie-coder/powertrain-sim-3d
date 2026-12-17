@@ -1,0 +1,118 @@
+{
+  "displayScale": 1.412698,
+  "tireRadiusMm": 315.0,
+  "wheelZ_Mm": 707.865,
+  "glbBytes": 799764,
+  "totalTriangles": 51844,
+  "solidCount": 12,
+  "nodes": {
+    "Wheel_L": {
+      "triangles": 3034,
+      "volumeMm3": 3236691.14,
+      "pivotM": [
+        0.0,
+        0.0,
+        -0.707865
+      ]
+    },
+    "Wheel_L_Tire": {
+      "triangles": 6412,
+      "volumeMm3": 29259555.97,
+      "pivotM": [
+        0.0,
+        0.0,
+        -0.707865
+      ]
+    },
+    "Rotor_L": {
+      "triangles": 11464,
+      "volumeMm3": 762497.3,
+      "pivotM": [
+        0.0,
+        0.0,
+        -0.707865
+      ]
+    },
+    "Rotor_L_Hat": {
+      "triangles": 2204,
+      "volumeMm3": 421331.36,
+      "pivotM": [
+        0.0,
+        0.0,
+        -0.707865
+      ]
+    },
+    "Caliper_L": {
+      "triangles": 1350,
+      "volumeMm3": 651673.74,
+      "pivotM": [
+        0.0,
+        0.0,
+        -0.707865
+      ]
+    },
+    "Upright_L": {
+      "triangles": 1464,
+      "volumeMm3": 626751.44,
+      "pivotM": [
+        0.0,
+        0.0,
+        -0.707865
+      ]
+    },
+    "Wheel_R": {
+      "triangles": 3034,
+      "volumeMm3": 3236691.14,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.707865
+      ]
+    },
+    "Wheel_R_Tire": {
+      "triangles": 6412,
+      "volumeMm3": 29259555.97,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.707865
+      ]
+    },
+    "Rotor_R": {
+      "triangles": 11464,
+      "volumeMm3": 762497.3,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.707865
+      ]
+    },
+    "Rotor_R_Hat": {
+      "triangles": 2204,
+      "volumeMm3": 421331.36,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.707865
+      ]
+    },
+    "Caliper_R": {
+      "triangles": 1350,
+      "volumeMm3": 651673.74,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.707865
+      ]
+    },
+    "Upright_R": {
+      "triangles": 1452,
+      "volumeMm3": 626751.44,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.707865
+      ]
+    }
+  }
+}

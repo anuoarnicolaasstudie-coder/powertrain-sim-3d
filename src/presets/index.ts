@@ -1,5 +1,7 @@
 import icePresetRaw from './ice-2l-na.json';
+import iceTurboPresetRaw from './ice-2l-turbo.json';
 import evPresetRaw from './ev-150kw.json';
+import evTrackPresetRaw from './ev-300kw-track.json';
 import { validateOptionalMachineSpecs } from './validateSpecs';
 import type {
   DrivetrainLayout,
@@ -12,7 +14,9 @@ const STORAGE_KEY = 'powertrain-sim-3d:custom-presets:v1';
 
 export const BUILT_IN_PRESETS: VehiclePreset[] = [
   icePresetRaw as VehiclePreset,
+  iceTurboPresetRaw as VehiclePreset,
   evPresetRaw as VehiclePreset,
+  evTrackPresetRaw as VehiclePreset,
 ];
 
 export type PresetValidationResult =

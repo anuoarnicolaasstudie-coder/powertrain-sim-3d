@@ -1,0 +1,364 @@
+{
+  "displayScale": 2.0,
+  "centerDistMm": 128.0,
+  "centerDistSceneM": 0.256,
+  "primaryRatio": 1.5,
+  "finalDriveRatio": 4.1,
+  "driveshaftCenterX_Mm": -550.0,
+  "driveshaftSceneOffsetX_M": -1.1,
+  "diffCenterX_Mm": -1150.0,
+  "diffSceneOffsetX_M": -2.3,
+  "synchroSlideMm": 8.5,
+  "synchroSlideSceneM": 0.017,
+  "synchroOffsetsM": {
+    "1": 0.017,
+    "2": -0.017,
+    "3": 0.017,
+    "4": -0.017,
+    "5": 0.017,
+    "6": -0.017
+  },
+  "gears": [
+    {
+      "gear": 1,
+      "xMm": 136.0,
+      "xSceneM": 0.272,
+      "zMain": 41,
+      "zCounter": 17,
+      "rMainMm": 90.483,
+      "rCounterMm": 37.517,
+      "effectiveRatio": 3.6176,
+      "targetRatio": 3.62
+    },
+    {
+      "gear": 2,
+      "xMm": 68.0,
+      "xSceneM": 0.136,
+      "zMain": 35,
+      "zCounter": 24,
+      "rMainMm": 75.932,
+      "rCounterMm": 52.068,
+      "effectiveRatio": 2.1875,
+      "targetRatio": 2.19
+    },
+    {
+      "gear": 3,
+      "xMm": 34.0,
+      "xSceneM": 0.068,
+      "zMain": 31,
+      "zCounter": 30,
+      "rMainMm": 65.049,
+      "rCounterMm": 62.951,
+      "effectiveRatio": 1.55,
+      "targetRatio": 1.54
+    },
+    {
+      "gear": 4,
+      "xMm": -34.0,
+      "xSceneM": -0.068,
+      "zMain": 29,
+      "zCounter": 36,
+      "rMainMm": 57.108,
+      "rCounterMm": 70.892,
+      "effectiveRatio": 1.2083,
+      "targetRatio": 1.21
+    },
+    {
+      "gear": 5,
+      "xMm": -68.0,
+      "xSceneM": -0.136,
+      "zMain": 26,
+      "zCounter": 39,
+      "rMainMm": 51.2,
+      "rCounterMm": 76.8,
+      "effectiveRatio": 1.0,
+      "targetRatio": 1.0
+    },
+    {
+      "gear": 6,
+      "xMm": -136.0,
+      "xSceneM": -0.272,
+      "zMain": 24,
+      "zCounter": 44,
+      "rMainMm": 45.176,
+      "rCounterMm": 82.824,
+      "effectiveRatio": 0.8182,
+      "targetRatio": 0.82
+    }
+  ],
+  "glbBytes": 1113776,
+  "totalTriangles": 62618,
+  "solidCount": 31,
+  "nodes": {
+    "GearboxHousing": {
+      "triangles": 5210,
+      "volumeMm3": 10403816.56,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "InputShaft": {
+      "triangles": 1640,
+      "volumeMm3": 293849.33,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "CounterShaft": {
+      "triangles": 5540,
+      "volumeMm3": 577725.65,
+      "pivotM": [
+        0.0,
+        -0.128,
+        0.0
+      ]
+    },
+    "CounterGear_1": {
+      "triangles": 484,
+      "volumeMm3": 53379.93,
+      "pivotM": [
+        0.0,
+        -0.128,
+        0.0
+      ]
+    },
+    "CounterGear_2": {
+      "triangles": 624,
+      "volumeMm3": 122650.45,
+      "pivotM": [
+        0.0,
+        -0.128,
+        0.0
+      ]
+    },
+    "CounterGear_3": {
+      "triangles": 2208,
+      "volumeMm3": 146752.46,
+      "pivotM": [
+        0.0,
+        -0.128,
+        0.0
+      ]
+    },
+    "CounterGear_4": {
+      "triangles": 2328,
+      "volumeMm3": 188710.63,
+      "pivotM": [
+        0.0,
+        -0.128,
+        0.0
+      ]
+    },
+    "CounterGear_5": {
+      "triangles": 2404,
+      "volumeMm3": 222619.69,
+      "pivotM": [
+        0.0,
+        -0.128,
+        0.0
+      ]
+    },
+    "CounterGear_6": {
+      "triangles": 2520,
+      "volumeMm3": 260352.46,
+      "pivotM": [
+        0.0,
+        -0.128,
+        0.0
+      ]
+    },
+    "OutputShaft": {
+      "triangles": 4028,
+      "volumeMm3": 523085.89,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "MainGear_1": {
+      "triangles": 2476,
+      "volumeMm3": 307942.86,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "MainGear_2": {
+      "triangles": 2324,
+      "volumeMm3": 214527.81,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "MainGear_3": {
+      "triangles": 2228,
+      "volumeMm3": 155232.99,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "MainGear_4": {
+      "triangles": 724,
+      "volumeMm3": 149822.6,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "MainGear_5": {
+      "triangles": 664,
+      "volumeMm3": 115342.28,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "MainGear_6": {
+      "triangles": 624,
+      "volumeMm3": 84773.68,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "BlockerRings_12": {
+      "triangles": 1440,
+      "volumeMm3": 18119.75,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "BlockerRings_34": {
+      "triangles": 1440,
+      "volumeMm3": 18119.75,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "BlockerRings_56": {
+      "triangles": 1440,
+      "volumeMm3": 18119.75,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "Synchro_12": {
+      "triangles": 1560,
+      "volumeMm3": 37435.59,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "Synchro_34": {
+      "triangles": 1560,
+      "volumeMm3": 37435.59,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "Synchro_56": {
+      "triangles": 1560,
+      "volumeMm3": 37435.59,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "ShiftFork_12": {
+      "triangles": 492,
+      "volumeMm3": 20773.43,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "ShiftFork_34": {
+      "triangles": 476,
+      "volumeMm3": 18733.43,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "ShiftFork_56": {
+      "triangles": 492,
+      "volumeMm3": 20773.43,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "SelectorRails": {
+      "triangles": 432,
+      "volumeMm3": 117796.77,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "Driveshaft": {
+      "triangles": 3236,
+      "volumeMm3": 412531.8,
+      "pivotM": [
+        -0.55,
+        0.0,
+        0.0
+      ]
+    },
+    "DiffHousing": {
+      "triangles": 4152,
+      "volumeMm3": 4806962.81,
+      "pivotM": [
+        -1.15,
+        0.0,
+        0.0
+      ]
+    },
+    "DiffPinion": {
+      "triangles": 2518,
+      "volumeMm3": 261571.04,
+      "pivotM": [
+        -1.065,
+        0.0,
+        0.0
+      ]
+    },
+    "DiffRingCarrier": {
+      "triangles": 5794,
+      "volumeMm3": 495560.62,
+      "pivotM": [
+        -1.15,
+        0.0,
+        0.0
+      ]
+    }
+  }
+}

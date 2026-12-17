@@ -6,14 +6,15 @@
 - **Units:** Meters (SI) in `.glb` (1:1 mm in `.step`, scaled via `cadMetadata.json` `displayScale` so built-in `.glb`s retain authentic SI scale inside Blender/CAD viewers).
 - **Axes:** `+X` = vehicle forward / engine front, `+Y` = up, `+Z` = vehicle right (`+Z` intake side, `-Z` exhaust side).
 - **Driveline Centerline:** `POWERTRAIN_Y = 0.68 m` above the dyno floor (`y = 0`).
-- **Wheel & Dyno Roller Geometry:** Scene tire outer radius `0.445 m` (bottom at `y = 0.235 m`), tangent to dyno roller radius `0.095 m` (center `y = 0.140 m`, base plate flush on `y = 0`).
+- **Wheel & Twin-Roller Dyno Geometry:** Scene tire outer radius `0.445 m` cradled between twin knurled dyno rollers (`ROLLER_R = 0.095 m`, `dx = ±0.18 m`, `y = 0.171 m`, base flush on `y = 0`).
 
 ## Required & Optional Named `.glb` Nodes
 
 | Assembly | Node Names | Driven DOF |
 | --- | --- | --- |
-| ICE Power Unit | `Crankshaft`, `Flywheel`, `IntakeCam`, `ExhaustCam`, `ThrottlePlate` | `Crankshaft`/`Flywheel` `rotation.x = +theta`, `Cams` `+0.5*theta`, `ThrottlePlate` `rotation.y` |
-| ICE Pistons & Valves | `Piston_1`..`Piston_4`, `ConRod_1`..`ConRod_4`, `Valve_In_1..4`, `Valve_Ex_1..4` | Slider-crank `y`, `-atan2(pinZ, pistonY-pinY)`, `±18°` valve lift |
-| ICE Housing (Cutaway) | `Block`, `OilPan`, `CylinderHead`, `ValveCover` | Opacity toggle on cutaway |
-| EV Power Unit | `EvMotor`, `InverterCover`, `StatorCore`, `InverterInternals`, `Rotor` | Cutaway on `EvMotor`/`InverterCover`; `Rotor` `rotation.x = +rotorPhase` |
-| Wheels & Brakes | `Wheel_L` (child `Wheel_L_Tire`), `Wheel_R` (child `Wheel_R_Tire`), `Caliper_L`, `Caliper_R` | `Wheel_*` spins `-wheelAngle` on Z; `Caliper_*` stays stationary |
+| ICE Power Unit | `Crankshaft`, `Flywheel`, `IntakeCam`, `ExhaustCam`, `ThrottlePlate`, `FuelSystem`, `IgnitionCoils`, `TimingDrive`, `Accessories` | `Crankshaft`/`Flywheel` `rotation.x = +theta`, `Cams` `+0.5*theta`, `ThrottlePlate` `rotation.y` |
+| ICE Pistons & Valves | `Piston_1..4`, `ConRod_1..4`, `Valve_I1..I8` / `Valve_In_1..4`, `Valve_E1..E8` / `Valve_Ex_1..4` | Slider-crank `y`, `-atan2(pinZ, pistonY-pinY)`, `±18°` valve lift |
+| ICE Housing (Cutaway) | `Block`, `OilPan`, `CylinderHead`, `ValveCover`, `IntakeManifold`, `ExhaustHeader` | Cutaway opacity on `Block`/`Head`/`Cover`/`OilPan`; thermal heat tint on `ExhaustHeader` |
+| EV Power Unit | `EvMotor`, `InverterCover`, `StatorCore`, `CopperHairpins`, `InverterInternals`, `HvCables`, `Rotor`, `RotorMagnets` | Cutaway on `EvMotor`/`InverterCover`; `Rotor` `rotation.x = +rotorPhase` + stator air-gap flux FX |
+| Gearbox & Diff | `GearboxHousing`, `InputShaft`, `CounterShaft`, `OutputShaft`, `MainGear_1..6`, `CounterGear_1..6`, `Synchro_12/34/56`, `ShiftFork_12/34/56`, `Driveshaft`, `DiffHousing`, `DiffPinion`, `DiffRingCarrier` | Exact shaft/gear ratios, axial synchro/fork slide on G1–G6, active gear torque highlight |
+| Wheels & Brakes | `Wheel_L`/`R` (child `Wheel_*_Tire`, `Rotor_*`), `Caliper_L`/`R`, `Upright_L`/`R` | `Wheel_*` spins `-wheelAngle` on Z; `Caliper_*` & `Upright_*` stationary |

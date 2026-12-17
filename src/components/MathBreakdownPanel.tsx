@@ -121,7 +121,7 @@ export function MathBreakdownPanel({ preset, inputs, simState, thermalState }: M
           2. Equivalent Mass, Driveline & Tire Traction Limit
         </div>
         <KaTeXBlock
-          tex={`m_{\\text{eq}} = m + \\frac{I_w + I_e i_{\\text{tot}}^2 \\eta_t}{r_w^2} = ${p.massKg.toFixed(0)} + ${((p.wheelInertiaKgM2 + p.engineInertiaKgM2 * simState.totalRatio * simState.totalRatio * preset.drivelineEfficiency) / (preset.wheelRadiusM * preset.wheelRadiusM)).toFixed(1)} = ${simState.equivalentMassKg.toFixed(1)}\\;\\text{kg}`}
+          tex={`m_{\\text{eq}} = m + \\frac{I_w + I_e i_{\\text{tot}}^2 \\eta_t}{r_w^2} = ${simState.equivalentMassKg.toFixed(1)}\\;\\text{kg}`}
         />
         <KaTeXBlock
           tex={`F_{t,\\max} = ${simState.maxTractiveForceN.toFixed(1)}\\;\\text{N},\\quad F_t = ${f.tractiveForceN.toFixed(1)}\\;\\text{N}`}
@@ -134,10 +134,13 @@ export function MathBreakdownPanel({ preset, inputs, simState, thermalState }: M
           3. Resistive Forces & Longitudinal Acceleration
         </div>
         <KaTeXBlock
-          tex={`F_{\\text{roll}} = ${f.rollingResistanceN.toFixed(0)}\\;\\text{N},\\; F_{\\text{drag}} = ${f.aeroDragN.toFixed(0)}\\;\\text{N},\\; F_{\\text{grade}} = ${f.gradeForceN.toFixed(0)}\\;\\text{N}`}
+          tex={`F_{\\text{roll}} = ${f.rollingResistanceN.toFixed(0)}\\;\\text{N},\\; F_{\\text{drag}} = ${f.aeroDragN.toFixed(0)}\\;\\text{N}`}
         />
         <KaTeXBlock
-          tex={`a = \\frac{F_t - F_{\\text{res}}}{m_{\\text{eq}}} = \\frac{${f.tractiveForceN.toFixed(0)} - ${f.totalResistanceN.toFixed(0)}}{${simState.equivalentMassKg.toFixed(1)}} = ${simState.accelerationMs2.toFixed(2)}\\;\\text{m/s}^2`}
+          tex={`F_{\\text{grade}} = ${f.gradeForceN.toFixed(0)}\\;\\text{N},\\; F_{\\text{res}} = ${f.totalResistanceN.toFixed(0)}\\;\\text{N}`}
+        />
+        <KaTeXBlock
+          tex={`a = \\frac{F_t - F_{\\text{res}}}{m_{\\text{eq}}} = ${simState.accelerationMs2.toFixed(2)}\\;\\text{m/s}^2`}
         />
       </div>
 

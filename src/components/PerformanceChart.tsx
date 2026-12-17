@@ -94,7 +94,7 @@ export function PerformanceChart({ preset, inputs, simState, thermalState }: Per
       </div>
 
       <div className="border border-[#303030] bg-[#262626] p-3">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="mb-3 flex flex-col gap-2.5 border-b border-[#303030] pb-3">
           <span className="text-[11px] font-semibold uppercase tracking-[1.1px] text-[#969696]">
             {chartMode === 'engine'
               ? 'Dyno Torque & Power'
@@ -104,11 +104,11 @@ export function PerformanceChart({ preset, inputs, simState, thermalState }: Per
                   ? '4-Stroke Cycle & Shaking'
                   : 'IPMSM dq-Axis & Losses'}
           </span>
-          <div className="inline-flex border border-[#303030] bg-[#181818] text-[10px]">
+          <div className="grid w-full grid-cols-3 border border-[#303030] bg-[#181818] text-[10px] select-none">
             <button
               type="button"
               onClick={() => setChartMode('engine')}
-              className={`border-r border-[#303030] px-2 py-1 font-semibold uppercase tracking-[0.8px] transition ${
+              className={`border-r border-[#303030] px-2 py-1.5 text-center font-semibold uppercase tracking-[0.8px] transition ${
                 chartMode === 'engine' ? 'bg-[#da291c] text-white' : 'text-[#969696] hover:text-white'
               }`}
             >
@@ -117,7 +117,7 @@ export function PerformanceChart({ preset, inputs, simState, thermalState }: Per
             <button
               type="button"
               onClick={() => setChartMode('tractive')}
-              className={`border-r border-[#303030] px-2 py-1 font-semibold uppercase tracking-[0.8px] transition ${
+              className={`border-r border-[#303030] px-2 py-1.5 text-center font-semibold uppercase tracking-[0.8px] transition ${
                 chartMode === 'tractive' ? 'bg-[#da291c] text-white' : 'text-[#969696] hover:text-white'
               }`}
             >
@@ -126,7 +126,7 @@ export function PerformanceChart({ preset, inputs, simState, thermalState }: Per
             <button
               type="button"
               onClick={() => setChartMode('cycle')}
-              className={`px-2 py-1 font-semibold uppercase tracking-[0.8px] transition ${
+              className={`px-2 py-1.5 text-center font-semibold uppercase tracking-[0.8px] transition ${
                 chartMode === 'cycle' ? 'bg-[#da291c] text-white' : 'text-[#969696] hover:text-white'
               }`}
             >

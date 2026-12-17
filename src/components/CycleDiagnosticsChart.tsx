@@ -82,7 +82,7 @@ export function CycleDiagnosticsChart({
           <StatCell label="Coolant / Oil" value={`${thermalState.coreTempC.toFixed(1)}° / ${thermalState.auxTempC.toFixed(1)}°C`} />
         </div>
 
-        <div className="flex justify-end">
+        <div className="flex justify-end select-none">
           <div className="inline-flex border border-[#303030] bg-[#181818] text-[10px]">
             <button
               type="button"
@@ -105,10 +105,10 @@ export function CycleDiagnosticsChart({
           </div>
         </div>
 
-        <div className="h-60 w-full">
+        <div className="h-60 w-full select-none">
           <ResponsiveContainer width="100%" height="100%">
             {iceView === 'pv' ? (
-              <LineChart data={iceTraces} margin={{ top: 10, right: 12, bottom: 8, left: 6 }}>
+              <LineChart data={iceTraces} margin={{ top: 10, right: 16, bottom: 8, left: 6 }}>
                 <CartesianGrid stroke="#303030" strokeDasharray="3 3" />
                 <XAxis
                   dataKey="volumeCm3"
@@ -163,12 +163,15 @@ export function CycleDiagnosticsChart({
     );
   }
 
+  const totalLossW = evTelem
+    ? evTelem.copperLossW + evTelem.coreLossW + evTelem.inverterLossW
+    : 0;
   const lossBars = evTelem
     ? [
-        { name: 'Mech', kw: Number((Math.abs(simState.enginePowerW) / 1000).toFixed(2)), fill: '#4c98b9' },
-        { name: 'Copper', kw: Number((evTelem.copperLossW / 1000).toFixed(2)), fill: '#f97316' },
+        { name: 'Copper', kw: Number((evTelem.copperLossW / 1000).toFixed(2)), fill: '#ff5e00' },
         { name: 'Core Fe', kw: Number((evTelem.coreLossW / 1000).toFixed(2)), fill: '#f6e500' },
         { name: 'SiC Inv', kw: Number((evTelem.inverterLossW / 1000).toFixed(2)), fill: '#da291c' },
+        { name: 'Total Loss', kw: Number((totalLossW / 1000).toFixed(2)), fill: '#4c98b9' },
       ]
     : [];
 
@@ -177,22 +180,29 @@ export function CycleDiagnosticsChart({
       {evTelem && (
         <>
           <div className="grid grid-cols-2 gap-1.5">
+            <StatCell label="Mech Output kW" value={`${(simState.enginePowerW / 1000).toFixed(1)} kW`} color="text-[#4c98b9]" />
+            <StatCell label={<>Drive Efficiency <span className="normal-case">η</span></>} value={`${(evTelem.driveEfficiency * 100).toFixed(1)} %`} color="text-[#03904a]" />
             <StatCell label="dq Currents" value={`${evTelem.idCurrentA.toFixed(0)} / ${evTelem.iqCurrentA.toFixed(0)} A`} color="text-[#4c98b9]" />
-            <StatCell label={<>Drive Eff <span className="normal-case">η</span></>} value={`${(evTelem.driveEfficiency * 100).toFixed(1)} %`} color="text-[#03904a]" />
             <StatCell label="DC Bus V / I" value={`${evTelem.terminalVoltageV.toFixed(0)}V / ${evTelem.dcCurrentA.toFixed(0)}A`} />
-            <StatCell label="Battery SOC" value={`${(thermalState.batterySoc * 100).toFixed(2)} %`} color="text-[#03904a]" />
             <StatCell label="V_phase Peak" value={`${evTelem.phaseVoltagePeakV.toFixed(0)} V`} color="text-[#f6e500]" />
+            <StatCell label="Battery SOC" value={`${(thermalState.batterySoc * 100).toFixed(2)} %`} color="text-[#03904a]" />
             <StatCell label="Stator / SiC" value={`${thermalState.coreTempC.toFixed(1)}° / ${thermalState.auxTempC.toFixed(1)}°C`} />
+            <StatCell label="Elec Losses" value={`${(totalLossW / 1000).toFixed(2)} kW`} color="text-[#da291c]" />
           </div>
 
-          <div className="h-56 w-full">
+          <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.8px] text-[#8f8f8f]">
+            <span>Electrical Losses Only</span>
+            <span className="font-mono normal-case text-[#969696]">kW scale</span>
+          </div>
+
+          <div className="h-52 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={lossBars} margin={{ top: 10, right: 12, bottom: 8, left: 6 }}>
+              <BarChart data={lossBars} margin={{ top: 8, right: 12, bottom: 4, left: 4 }}>
                 <CartesianGrid stroke="#303030" strokeDasharray="3 3" />
                 <XAxis dataKey="name" interval={0} tick={{ fill: '#8f8f8f', fontSize: 10, fontFamily: 'JetBrains Mono' }} stroke="#303030" />
-                <YAxis tick={{ fill: '#8f8f8f', fontSize: 10, fontFamily: 'JetBrains Mono' }} stroke="#303030" width={48} />
+                <YAxis tick={{ fill: '#8f8f8f', fontSize: 10, fontFamily: 'JetBrains Mono' }} stroke="#303030" width={48} unit=" kW" />
                 <Tooltip contentStyle={TOOLTIP_STYLE} />
-                <Bar dataKey="kw" name="Power (kW)" isAnimationActive={false}>
+                <Bar dataKey="kw" name="Loss (kW)" isAnimationActive={false}>
                   {lossBars.map((entry, idx) => (
                     <Cell key={`bar-${idx}`} fill={entry.fill} />
                   ))}

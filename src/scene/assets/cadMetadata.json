@@ -1,40 +1,134 @@
 {
-  "ice": {
-    "displayScale": 2.65,
-    "crankRadiusM": 0.043000000000000003,
-    "rodLengthM": 0.14400000000000002,
-    "boreM": 0.08600000000000001,
-    "strokeM": 0.08600000000000001,
-    "cylX_M": [
-      -0.144,
-      -0.048,
-      0.048,
-      0.144
-    ],
-    "camY_M": 0.342,
-    "intakeCamZ_M": 0.056,
-    "exhaustCamZ_M": -0.056,
-    "valveSeatY_M": 0.232,
-    "valveSeatZ_M": 0.021,
-    "valveAngleRad": 0.314159,
-    "maxValveLiftM": 0.0095,
-    "glbBytes": 1048720,
-    "totalTriangles": 67134
-  },
-  "ev": {
-    "displayScale": 2.65,
-    "statorOdMm": 252.0,
-    "rotorOdMm": 155.0,
-    "poleCount": 8,
-    "slotCount": 24,
-    "glbBytes": 296168,
-    "totalTriangles": 16028
-  },
-  "wheel": {
-    "displayScale": 1.412698,
-    "tireRadiusMm": 315.0,
-    "wheelZ_Mm": 707.865,
-    "glbBytes": 246080,
-    "totalTriangles": 14976
-  }
+    "ice":  {
+                "displayScale":  2.65,
+                "crankRadiusM":  0.043000000000000003,
+                "rodLengthM":  0.14400000000000002,
+                "boreM":  0.08600000000000001,
+                "strokeM":  0.08600000000000001,
+                "cylX_M":  [
+                               -0.144,
+                               -0.048,
+                               0.048,
+                               0.144
+                           ],
+                "camY_M":  0.342,
+                "intakeCamZ_M":  0.056,
+                "exhaustCamZ_M":  -0.056,
+                "valveSeatY_M":  0.232,
+                "valveSeatZ_M":  0.021,
+                "valveAngleRad":  0.314159,
+                "maxValveLiftM":  0.0095,
+                "glbBytes":  3871160,
+                "totalTriangles":  340894
+            },
+    "ev":  {
+               "displayScale":  2.65,
+               "statorOdMm":  251.0,
+               "rotorOdMm":  155.0,
+               "poleCount":  8,
+               "slotCount":  36,
+               "glbBytes":  972700,
+               "totalTriangles":  53576,
+               "solidCount":  118
+           },
+    "wheel":  {
+                  "displayScale":  1.412698,
+                  "tireRadiusMm":  315.0,
+                  "wheelZ_Mm":  707.865,
+                  "glbBytes":  799764,
+                  "totalTriangles":  51844,
+                  "solidCount":  12
+              },
+    "gearbox":  {
+                    "displayScale":  2.0,
+                    "centerDistMm":  128.0,
+                    "centerDistSceneM":  0.256,
+                    "primaryRatio":  1.5,
+                    "finalDriveRatio":  4.1,
+                    "driveshaftCenterX_Mm":  -550.0,
+                    "driveshaftSceneOffsetX_M":  -1.1,
+                    "diffCenterX_Mm":  -1150.0,
+                    "diffSceneOffsetX_M":  -2.3,
+                    "synchroSlideMm":  8.5,
+                    "synchroSlideSceneM":  0.017,
+                    "synchroOffsetsM":  {
+                                            "1":  0.017,
+                                            "2":  -0.017,
+                                            "3":  0.017,
+                                            "4":  -0.017,
+                                            "5":  0.017,
+                                            "6":  -0.017
+                                        },
+                    "gears":  [
+                                  {
+                                      "gear":  1,
+                                      "xMm":  136.0,
+                                      "xSceneM":  0.272,
+                                      "zMain":  41,
+                                      "zCounter":  17,
+                                      "rMainMm":  90.483,
+                                      "rCounterMm":  37.517,
+                                      "effectiveRatio":  3.6176,
+                                      "targetRatio":  3.62
+                                  },
+                                  {
+                                      "gear":  2,
+                                      "xMm":  68.0,
+                                      "xSceneM":  0.136,
+                                      "zMain":  35,
+                                      "zCounter":  24,
+                                      "rMainMm":  75.932,
+                                      "rCounterMm":  52.068,
+                                      "effectiveRatio":  2.1875,
+                                      "targetRatio":  2.19
+                                  },
+                                  {
+                                      "gear":  3,
+                                      "xMm":  34.0,
+                                      "xSceneM":  0.068,
+                                      "zMain":  31,
+                                      "zCounter":  30,
+                                      "rMainMm":  65.049,
+                                      "rCounterMm":  62.951,
+                                      "effectiveRatio":  1.55,
+                                      "targetRatio":  1.54
+                                  },
+                                  {
+                                      "gear":  4,
+                                      "xMm":  -34.0,
+                                      "xSceneM":  -0.068,
+                                      "zMain":  29,
+                                      "zCounter":  36,
+                                      "rMainMm":  57.108,
+                                      "rCounterMm":  70.892,
+                                      "effectiveRatio":  1.2083,
+                                      "targetRatio":  1.21
+                                  },
+                                  {
+                                      "gear":  5,
+                                      "xMm":  -68.0,
+                                      "xSceneM":  -0.136,
+                                      "zMain":  26,
+                                      "zCounter":  39,
+                                      "rMainMm":  51.2,
+                                      "rCounterMm":  76.8,
+                                      "effectiveRatio":  1.0,
+                                      "targetRatio":  1.0
+                                  },
+                                  {
+                                      "gear":  6,
+                                      "xMm":  -136.0,
+                                      "xSceneM":  -0.272,
+                                      "zMain":  24,
+                                      "zCounter":  44,
+                                      "rMainMm":  45.176,
+                                      "rCounterMm":  82.824,
+                                      "effectiveRatio":  0.8182,
+                                      "targetRatio":  0.82
+                                  }
+                              ],
+                    "glbBytes":  1113776,
+                    "totalTriangles":  62618,
+                    "solidCount":  31
+                }
 }

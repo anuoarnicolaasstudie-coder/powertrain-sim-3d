@@ -1,0 +1,78 @@
+import { useFrame, useThree } from '@react-three/fiber';
+import * as THREE from 'three';
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import type { PowertrainMode } from '../../types/powertrain';
+
+export type CameraPresetId = 'iso' | 'engine' | 'valvetrain' | 'gearbox' | 'axle';
+
+export interface CameraGoal {
+  pos: THREE.Vector3;
+  target: THREE.Vector3;
+}
+
+export const CAMERA_PRESET_LABELS: Array<[CameraPresetId, string]> = [
+  ['iso', 'Iso'],
+  ['engine', 'Engine'],
+  ['valvetrain', 'Head'],
+  ['gearbox', 'Gearbox'],
+  ['axle', 'Axle'],
+];
+
+export function getPresetGoal(
+  id: CameraPresetId,
+  exploded: boolean,
+  mode: PowertrainMode,
+): CameraGoal {
+  const dx = exploded ? 0.49 : 0;
+  if (id === 'valvetrain') {
+    return mode === 'EV'
+      ? { pos: new THREE.Vector3(2.85 + dx, 1.92, 1.75), target: new THREE.Vector3(1.75 + dx, 0.96, 0) }
+      : { pos: new THREE.Vector3(2.55 + dx, 1.82, 1.15), target: new THREE.Vector3(1.75 + dx, 1.38, 0) };
+  }
+  if (id === 'engine') {
+    return { pos: new THREE.Vector3(3.35 + dx, 1.85, 2.25), target: new THREE.Vector3(1.75 + dx, 0.96, 0) };
+  }
+  if (id === 'gearbox') {
+    return {
+      pos: new THREE.Vector3(1.45 + dx * 0.42, 1.4, 2.25),
+      target: new THREE.Vector3(0.55 + dx * 0.42, 0.58, 0),
+    };
+  }
+  if (id === 'axle') {
+    return { pos: new THREE.Vector3(-3.75 - dx, 2.05, 2.95), target: new THREE.Vector3(-1.75 - dx, 0.48, 0) };
+  }
+  return { pos: new THREE.Vector3(5.5, 3.2, 5.9), target: new THREE.Vector3(0, 0.62, 0) };
+}
+
+export function CameraRig({
+  goalRef,
+  controlsRef,
+}: {
+  goalRef: React.MutableRefObject<CameraGoal | null>;
+  controlsRef: React.MutableRefObject<OrbitControlsImpl | null>;
+}) {
+  const { camera } = useThree();
+
+  useFrame((_, rawDelta) => {
+    const goal = goalRef.current;
+    const ctrl = controlsRef.current;
+    if (!goal || !ctrl) return;
+
+    const alpha = 1 - Math.exp(-Math.min(rawDelta, 0.05) * 8);
+    camera.position.lerp(goal.pos, alpha);
+    ctrl.target.lerp(goal.target, alpha);
+    ctrl.update();
+
+    if (
+      camera.position.distanceTo(goal.pos) < 0.02 &&
+      ctrl.target.distanceTo(goal.target) < 0.02
+    ) {
+      camera.position.copy(goal.pos);
+      ctrl.target.copy(goal.target);
+      ctrl.update();
+      goalRef.current = null;
+    }
+  });
+
+  return null;
+}

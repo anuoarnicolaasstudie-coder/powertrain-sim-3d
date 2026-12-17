@@ -37,13 +37,16 @@ export function ThermodynamicsMathCard({
           tex={`V_d = ${dispL.toFixed(3)}\\;\\text{L}\\;(${g.cylinders}\\times${(g.boreM * 1000).toFixed(0)}\\!\\times\\!${(g.strokeM * 1000).toFixed(0)}\\,\\text{mm})`}
         />
         <KaTeXLine
-          tex={`\\text{BMEP} = \\frac{4\\pi T_e}{V_d} = ${bmepBar.toFixed(2)}\\;\\text{bar},\\quad \\bar{v}_p = ${t.meanPistonSpeedMs.toFixed(2)}\\;\\text{m/s}`}
+          tex={`\\text{BMEP} = \\frac{4\\pi T_e}{V_d} = ${bmepBar.toFixed(2)}\\;\\text{bar}`}
         />
         <KaTeXLine
-          tex={`F_{2,\\max} = 4 m_r r\\omega^2\\frac{r}{L} = ${t.secondaryShakePeakN.toFixed(0)}\\;\\text{N}`}
+          tex={`\\bar{v}_p = ${t.meanPistonSpeedMs.toFixed(2)}\\;\\text{m/s},\\quad F_{2,\\max} = ${t.secondaryShakePeakN.toFixed(0)}\\;\\text{N}`}
         />
         <KaTeXLine
-          tex={`\\dot{Q}_{\\text{rej}} = ${(t.heatRejectionW / 1000).toFixed(1)}\\;\\text{kW},\\quad T_{\\text{cool}} = ${thermalState.coreTempC.toFixed(1)}^\\circ\\text{C},\\; T_{\\text{oil}} = ${thermalState.auxTempC.toFixed(1)}^\\circ\\text{C}`}
+          tex={`\\dot{Q}_{\\text{rej}} = ${(t.heatRejectionW / 1000).toFixed(1)}\\;\\text{kW}`}
+        />
+        <KaTeXLine
+          tex={`T_{\\text{cool}} = ${thermalState.coreTempC.toFixed(1)}^\\circ\\text{C},\\quad T_{\\text{oil}} = ${thermalState.auxTempC.toFixed(1)}^\\circ\\text{C}`}
         />
       </div>
     );
@@ -56,13 +59,16 @@ export function ThermodynamicsMathCard({
         4. IPMSM dq-Axis, DC Bus & Thermal
       </div>
       <KaTeXLine
-        tex={`i_d = ${ev.idCurrentA.toFixed(1)}\\;\\text{A},\\; i_q = ${ev.iqCurrentA.toFixed(1)}\\;\\text{A},\\; V_{\\text{term}} = ${ev.terminalVoltageV.toFixed(1)}\\;\\text{V}`}
+        tex={`i_d = ${ev.idCurrentA.toFixed(1)}\\;\\text{A},\\quad i_q = ${ev.iqCurrentA.toFixed(1)}\\;\\text{A}`}
       />
       <KaTeXLine
-        tex={`\\eta_{\\text{drive}} = ${(ev.driveEfficiency * 100).toFixed(1)}\\%,\\; I_{\\text{dc}} = ${ev.dcCurrentA.toFixed(1)}\\;\\text{A},\\; P_{\\text{loss}} = ${(ev.heatRejectionW / 1000).toFixed(2)}\\;\\text{kW}`}
+        tex={`V_{\\text{term}} = ${ev.terminalVoltageV.toFixed(1)}\\;\\text{V},\\quad I_{\\text{dc}} = ${ev.dcCurrentA.toFixed(1)}\\;\\text{A}`}
       />
       <KaTeXLine
-        tex={`\\text{SOC} = ${(thermalState.batterySoc * 100).toFixed(2)}\\%,\\quad T_{\\text{stator}} = ${thermalState.coreTempC.toFixed(1)}^\\circ\\text{C},\\; T_{\\text{inv}} = ${thermalState.auxTempC.toFixed(1)}^\\circ\\text{C}`}
+        tex={`\\eta_{\\text{drive}} = ${(ev.driveEfficiency * 100).toFixed(1)}\\%,\\quad P_{\\text{loss}} = ${(ev.heatRejectionW / 1000).toFixed(2)}\\;\\text{kW}`}
+      />
+      <KaTeXLine
+        tex={`\\text{SOC} = ${(thermalState.batterySoc * 100).toFixed(2)}\\%,\\; T_{\\text{stator}} = ${thermalState.coreTempC.toFixed(1)}^\\circ\\text{C},\\; T_{\\text{inv}} = ${thermalState.auxTempC.toFixed(1)}^\\circ\\text{C}`}
       />
     </div>
   );

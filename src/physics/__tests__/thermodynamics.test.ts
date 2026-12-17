@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import icePresetJson from '../../presets/ice-2l-na.json';
+import iceTurboPresetJson from '../../presets/ice-2l-turbo.json';
 import evPresetJson from '../../presets/ev-150kw.json';
+import evTrackPresetJson from '../../presets/ev-300kw-track.json';
 import { computePowertrainStep, rpmToRadPerSec } from '../solver';
 import {
   ATM_PRESSURE_PA,
@@ -14,7 +16,9 @@ import { createInitialThermalState, stepThermalState } from '../thermal';
 import type { VehiclePreset } from '../../types/powertrain';
 
 const icePreset = icePresetJson as VehiclePreset;
+const iceTurboPreset = iceTurboPresetJson as VehiclePreset;
 const evPreset = evPresetJson as VehiclePreset;
+const evTrackPreset = evTrackPresetJson as VehiclePreset;
 
 describe('ICE cycle thermodynamics & slider-crank dynamics', () => {
   it('matches SciPy reference BMEP, displacement, and 4-cyl shaking forces at 4500 RPM', () => {
@@ -116,5 +120,33 @@ describe('SciPy DOP853 cross-verified launch trajectories', () => {
       aEv = s.accelerationMs2;
     }
     expect(Math.abs(vEv - 17.003332) / 17.003332).toBeLessThan(1e-3);
+  });
+
+  it('models boosted cylinder pressure on 2.0L Turbo Coupe and deeper field weakening / AWD traction on 300 kW Track EV', () => {
+    const naTelem = computeIceCycleTelemetry(icePreset, 4500, 202, 1.0);
+    const turboTelem = computeIceCycleTelemetry(iceTurboPreset, 4500, 380, 1.0);
+    expect(turboTelem.bmepPa).toBeGreaterThan(2.2e6);
+    expect(turboTelem.peakCylinderPressurePa).toBeGreaterThan(100e5);
+    expect(turboTelem.peakCylinderPressurePa).toBeGreaterThan(naTelem.peakCylinderPressurePa * 1.4);
+
+    const turboPvTrace = sampleIceCycleTraces(iceTurboPreset, 4500, 380, 1.0, 72);
+    const turboPeakTraceBar = Math.max(...turboPvTrace.map((pt) => pt.pressureBar));
+    expect(turboPeakTraceBar).toBeGreaterThan(100);
+    expect(turboPeakTraceBar).toBeLessThan(115);
+
+    const turboPeak = computePowertrainStep(iceTurboPreset, { throttle: 1, gearIndex: 2, roadGradeRad: 0 }, 36.87, 0, 0);
+    expect(turboPeak.enginePowerW).toBeGreaterThan(260000);
+
+    const evTrackPeak = computeEvDriveTelemetry(evTrackPreset, 5510, 520, 0.85);
+    const evBasePeak = computeEvDriveTelemetry(evPreset, 4620, 310, 0.85);
+    expect(evTrackPeak.dcCurrentA).toBeGreaterThan(380);
+    expect(evTrackPeak.dcCurrentA).toBeGreaterThan(evBasePeak.dcCurrentA * 1.7);
+
+    const evTrackHighRpm = computeEvDriveTelemetry(evTrackPreset, 15000, 191, 0.85);
+    expect(evTrackHighRpm.idCurrentA).toBeLessThan(-250);
+    expect(evTrackHighRpm.phaseVoltagePeakV).toBeLessThanOrEqual(800 / Math.sqrt(3) + 1.5);
+
+    const evTrackLaunch = computePowertrainStep(evTrackPreset, { throttle: 1, gearIndex: 0, roadGradeRad: 0 }, 0, 0, 0);
+    expect(evTrackLaunch.maxTractiveForceN).toBeGreaterThan(17000);
   });
 });
