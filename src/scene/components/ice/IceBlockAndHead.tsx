@@ -14,6 +14,12 @@ export function IceBlockAndHead({ cutaway, cylinderX }: IceBlockAndHeadProps) {
   return (
     <group name="EngineBlockAndHead">
       <group name="Block">
+        {cutaway && (
+          <>
+            <pointLight position={[0, 0.06, 0]} color="#f59e0b" intensity={0.85} distance={1.15} decay={2} />
+            <pointLight position={[0, 0.36, 0]} color="#dc2626" intensity={0.65} distance={1.1} decay={2} />
+          </>
+        )}
         <mesh position={[0, 0.36, 0]} castShadow receiveShadow>
           <boxGeometry args={[1.34, 0.54, 0.48]} />
           <meshStandardMaterial

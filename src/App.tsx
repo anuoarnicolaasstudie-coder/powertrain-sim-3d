@@ -4,27 +4,18 @@ import { PowertrainCanvas } from './scene/PowertrainCanvas';
 import { useCustomAssets } from './scene/assets/useCustomAssets';
 import { usePowertrainSim } from './hooks/usePowertrainSim';
 import { ControlPanel } from './components/ControlPanel';
+import { HudTabBar, type HudTab } from './components/HudTabBar';
 import { MathBreakdownPanel } from './components/MathBreakdownPanel';
 import { PerformanceChart } from './components/PerformanceChart';
 import { PresetsPanel } from './components/PresetsPanel';
 import { TelemetryHeader } from './components/TelemetryHeader';
 import type { PowertrainMode, SimInputs, VehiclePreset } from './types/powertrain';
 
-type HudTab = 'controls' | 'math' | 'charts' | 'presets';
-
-const INITIAL_INPUTS: SimInputs = {
-  throttle: 0.35,
-  gearIndex: 0,
-  roadGradeRad: 0,
-};
+const INITIAL_INPUTS: SimInputs = { throttle: 0.35, brakePedal: 0, gearIndex: 0, roadGradeRad: 0 };
 
 export default function App() {
   const [customPresets, setCustomPresets] = useState<VehiclePreset[]>(() => loadCustomPresets());
-  const allPresets = useMemo(
-    () => [...BUILT_IN_PRESETS, ...customPresets],
-    [customPresets],
-  );
-
+  const allPresets = useMemo(() => [...BUILT_IN_PRESETS, ...customPresets], [customPresets]);
   const [activePresetId, setActivePresetId] = useState<string>(BUILT_IN_PRESETS[0].id);
   const activePreset = useMemo(
     () => allPresets.find((p) => p.id === activePresetId) ?? BUILT_IN_PRESETS[0],
@@ -35,20 +26,15 @@ export default function App() {
   const [paused, setPaused] = useState(false);
   const [timeScale, setTimeScale] = useState(1);
   const [dynoPullActive, setDynoPullActive] = useState(false);
+  const [hardBrakeActive, setHardBrakeActive] = useState(false);
   const [cutaway, setCutaway] = useState(true);
   const [exploded, setExploded] = useState(false);
   const [activeTab, setActiveTab] = useState<HudTab>('controls');
-  const {
-    customAssets,
-    assetReports,
-    loadAssetFile,
-    updateAssetTransform,
-    resetAssetSlot,
-    reportAsset,
-  } = useCustomAssets();
+  const { customAssets, assetReports, loadAssetFile, updateAssetTransform, resetAssetSlot, reportAsset } =
+    useCustomAssets();
 
   const tabScrollRef = useRef<HTMLDivElement>(null);
-  const { simStateRef, hudState, hudThermal, resetForPreset, resetSpeed, resetThermal } =
+  const { simStateRef, hudState, hudThermal, hudBenchmarks, resetForPreset, resetSpeed, resetThermal } =
     usePowertrainSim(activePreset, inputs, paused, timeScale, dynoPullActive, setInputs);
 
   useEffect(() => {
@@ -59,10 +45,12 @@ export default function App() {
     (nextPreset: VehiclePreset) => {
       const nextInputs: SimInputs = {
         ...inputs,
+        brakePedal: 0,
         gearIndex: Math.min(inputs.gearIndex, Math.max(0, nextPreset.gearRatios.length - 1)),
         overrides: undefined,
       };
       setDynoPullActive(false);
+      setHardBrakeActive(false);
       setActivePresetId(nextPreset.id);
       setInputs(nextInputs);
       resetForPreset(nextPreset, nextInputs);
@@ -72,12 +60,15 @@ export default function App() {
 
   const handleManualInputsChange = useCallback(
     (next: SimInputs) => {
-      if (dynoPullActive && (next.throttle !== inputs.throttle || next.gearIndex !== inputs.gearIndex)) {
+      if (dynoPullActive && (next.throttle !== inputs.throttle || next.gearIndex !== inputs.gearIndex || (next.brakePedal ?? 0) > 0)) {
         setDynoPullActive(false);
+      }
+      if (hardBrakeActive && ((next.brakePedal ?? 0) < 0.99 || next.throttle > 0)) {
+        setHardBrakeActive(false);
       }
       setInputs(next);
     },
-    [dynoPullActive, inputs.throttle, inputs.gearIndex],
+    [dynoPullActive, hardBrakeActive, inputs.throttle, inputs.gearIndex],
   );
 
   const handleToggleDynoPull = useCallback(() => {
@@ -85,21 +76,33 @@ export default function App() {
       setDynoPullActive(false);
       return;
     }
-    const startInputs: SimInputs = {
-      ...inputs,
-      gearIndex: 0,
-      throttle: 0.05,
-    };
+    const startInputs: SimInputs = { ...inputs, gearIndex: 0, throttle: 0.05, brakePedal: 0 };
+    setHardBrakeActive(false);
     setPaused(false);
     setInputs(startInputs);
     resetSpeed(startInputs);
     setDynoPullActive(true);
   }, [dynoPullActive, inputs, resetSpeed]);
 
+  const handleToggleHardBrake = useCallback(() => {
+    if (hardBrakeActive) {
+      setHardBrakeActive(false);
+      setInputs((prev) => ({ ...prev, brakePedal: 0 }));
+      return;
+    }
+    setDynoPullActive(false);
+    setPaused(false);
+    setHardBrakeActive(true);
+    setInputs((prev) => ({ ...prev, throttle: 0, brakePedal: 1 }));
+  }, [hardBrakeActive]);
+
   const handleResetSpeed = useCallback(() => {
     setDynoPullActive(false);
-    resetSpeed();
-  }, [resetSpeed]);
+    setHardBrakeActive(false);
+    const nextInputs: SimInputs = { ...inputs, brakePedal: 0 };
+    setInputs(nextInputs);
+    resetSpeed(nextInputs);
+  }, [inputs, resetSpeed]);
 
   const peakTorqueNm = useMemo(
     () => Math.max(...activePreset.torqueCurve.map((pt) => pt.torqueNm), 1),
@@ -107,18 +110,26 @@ export default function App() {
   );
 
   return (
-    <div className="flex h-screen flex-col bg-[#181818] text-white">
-      <TelemetryHeader activePreset={activePreset} hudState={hudState} thermalState={hudThermal} />
+    <div className="flex h-screen min-w-0 flex-col overflow-x-hidden bg-[#181818] text-white">
+      <TelemetryHeader
+        activePreset={activePreset}
+        hudState={hudState}
+        thermalState={hudThermal}
+        benchmarks={hudBenchmarks}
+      />
 
-      <main className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <section className="relative min-h-[320px] flex-1 lg:min-h-0">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row">
+        <section className="relative min-h-[320px] min-w-0 flex-1 lg:min-h-0">
           <PowertrainCanvas
             simStateRef={simStateRef}
             mode={activePreset.mode}
             peakTorqueNm={peakTorqueNm}
             gearRatio={hudState.gearRatio}
             throttle={inputs.throttle}
+            brakePedal={inputs.brakePedal ?? 0}
             coreTempC={hudThermal.coreTempC}
+            discTempC={hudState.brakes.discTempC}
+            boostMaxPa={activePreset.iceGeometry?.boostMaxPa ?? 0}
             timeScale={timeScale}
             paused={paused}
             cutaway={cutaway}
@@ -131,27 +142,7 @@ export default function App() {
         </section>
 
         <aside className="flex min-h-0 min-w-0 w-full shrink-0 flex-col overflow-hidden border-t border-[#303030] bg-[#181818] lg:w-[424px] lg:border-t-0 lg:border-l xl:w-[448px]">
-          <nav className="grid select-none grid-cols-4 border-b border-[#303030] bg-[#202020] text-[12px] font-semibold uppercase tracking-[0.65px]">
-            {([
-              ['controls', 'Controls'],
-              ['math', 'Math'],
-              ['charts', 'Charts'],
-              ['presets', 'Presets'],
-            ] as const).map(([tabId, label]) => (
-              <button
-                key={tabId}
-                type="button"
-                onClick={() => setActiveTab(tabId)}
-                className={`border-b-2 py-3 transition ${
-                  activeTab === tabId
-                    ? 'border-[#da291c] bg-[#181818] text-white'
-                    : 'border-transparent text-[#969696] hover:text-white'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
+          <HudTabBar activeTab={activeTab} onSelectTab={setActiveTab} />
 
           <div ref={tabScrollRef} className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-4">
             {activeTab === 'controls' && (
@@ -162,6 +153,8 @@ export default function App() {
                 paused={paused}
                 timeScale={timeScale}
                 dynoPullActive={dynoPullActive}
+                hardBrakeActive={hardBrakeActive}
+                benchmarks={hudBenchmarks}
                 onSelectPreset={(id) => {
                   const found = allPresets.find((p) => p.id === id);
                   if (found) switchToPreset(found);
@@ -176,24 +169,15 @@ export default function App() {
                 onResetSpeed={handleResetSpeed}
                 onResetThermal={resetThermal}
                 onToggleDynoPull={handleToggleDynoPull}
+                onToggleHardBrake={handleToggleHardBrake}
                 onChangeTimeScale={setTimeScale}
               />
             )}
             {activeTab === 'math' && (
-              <MathBreakdownPanel
-                preset={activePreset}
-                inputs={inputs}
-                simState={hudState}
-                thermalState={hudThermal}
-              />
+              <MathBreakdownPanel preset={activePreset} inputs={inputs} simState={hudState} thermalState={hudThermal} />
             )}
             {activeTab === 'charts' && (
-              <PerformanceChart
-                preset={activePreset}
-                inputs={inputs}
-                simState={hudState}
-                thermalState={hudThermal}
-              />
+              <PerformanceChart preset={activePreset} inputs={inputs} simState={hudState} thermalState={hudThermal} />
             )}
             {activeTab === 'presets' && (
               <PresetsPanel

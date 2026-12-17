@@ -5,71 +5,90 @@ export function StudioLighting() {
     <>
       <fog attach="fog" args={['#181818', 15, 34]} />
 
-      {/* Offline procedural studio IBL softboxes (zero remote CDN fetches) */}
+      {/* Offline procedural studio cyclorama softboxes (zero remote CDN fetches) */}
       <Environment resolution={256}>
-        {/* Overhead showroom diffused softbox */}
+        {/* Primary overhead diffused studio softbox */}
         <Lightformer
           form="rect"
-          intensity={3.2}
+          intensity={3.1}
           color="#f8fafc"
-          position={[0, 7, 1]}
+          position={[0, 7.2, 0.8]}
           rotation={[Math.PI / 2, 0, 0]}
-          scale={[15, 5.5, 1]}
+          scale={[16, 4.8, 1]}
+        />
+        {/* Crisp razor strip for mirror-turned cam lobes, billet spokes & carbon weave */}
+        <Lightformer
+          form="rect"
+          intensity={4.2}
+          color="#ffffff"
+          position={[0.5, 5.4, -3.6]}
+          rotation={[Math.PI / 3, 0, 0]}
+          scale={[14, 0.9, 1]}
         />
         {/* Warm key strip for copper hairpins, titanium headers & brass synchros */}
         <Lightformer
           form="rect"
-          intensity={2.6}
-          color="#fff4e6"
-          position={[6, 3.8, 5]}
+          intensity={2.8}
+          color="#fff1df"
+          position={[6.5, 3.6, 5.2]}
           rotation={[0, -Math.PI / 4, 0]}
-          scale={[7.5, 3.6, 1]}
+          scale={[8.2, 3.4, 1]}
         />
-        {/* Cool studio rim strip for CNC billet & dark silicon-steel edge separation */}
+        {/* High-contrast cool cyclorama rim strip for cast Al & dark silicon-steel */}
         <Lightformer
           form="rect"
-          intensity={2.0}
+          intensity={2.45}
           color="#cbd5e1"
-          position={[-6, 3.4, -5]}
+          position={[-6.5, 3.3, -5.2]}
           rotation={[0, (3 * Math.PI) / 4, 0]}
-          scale={[8.5, 3.2, 1]}
+          scale={[9.5, 3.0, 1]}
         />
-        {/* Front fill strip */}
+        {/* Rear edge kicker strip for exhaust / turbo / chassis silhouette */}
+        <Lightformer
+          form="rect"
+          intensity={2.1}
+          color="#e2e8f0"
+          position={[-2.5, 2.2, -6.8]}
+          rotation={[0, 0, 0]}
+          scale={[10, 1.4, 1]}
+        />
+        {/* Front editorial fill strip */}
         <Lightformer
           form="rect"
           intensity={1.35}
           color="#e5e7eb"
-          position={[0, 1.5, 7]}
+          position={[0, 1.5, 7.2]}
           rotation={[0, Math.PI, 0]}
-          scale={[11, 2.5, 1]}
+          scale={[11.5, 2.4, 1]}
         />
-        {/* Subtle low specular bounce */}
+        {/* Subtle Rosso-warm studio floor bounce */}
         <Lightformer
           form="rect"
-          intensity={0.7}
-          color="#404040"
+          intensity={0.65}
+          color="#3a2828"
           position={[0, -4, 0]}
           rotation={[-Math.PI / 2, 0, 0]}
           scale={[16, 16, 1]}
         />
       </Environment>
 
-      <ambientLight intensity={0.42} />
+      <ambientLight intensity={0.38} />
       <directionalLight
         position={[6, 9, 6]}
-        intensity={1.9}
+        intensity={2.05}
         color="#ffffff"
         castShadow
         shadow-mapSize={[1024, 1024]}
       />
-      <directionalLight position={[-6, 4.5, -5]} intensity={0.85} color="#93c5fd" />
+      <directionalLight position={[-6.5, 4.6, -5.5]} intensity={1.05} color="#93c5fd" />
+      <directionalLight position={[1.5, 2.4, -7.2]} intensity={0.65} color="#fde68a" />
 
       <ContactShadows
         position={[0, 0.002, 0]}
-        opacity={0.54}
-        scale={16}
-        blur={2.3}
-        far={3.5}
+        opacity={0.58}
+        scale={17}
+        blur={2.2}
+        far={3.8}
         color="#000000"
       />
 

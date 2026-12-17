@@ -17,8 +17,13 @@
   "valveSeatZ_M": 0.021,
   "valveAngleRad": 0.314159,
   "maxValveLiftM": 0.0095,
-  "glbBytes": 3871160,
-  "totalTriangles": 340894,
+  "turboPivotM": [
+    -0.152,
+    0.084,
+    -0.286
+  ],
+  "glbBytes": 4719572,
+  "totalTriangles": 362597,
   "nodeNames": [
     "Crankshaft",
     "Flywheel",
@@ -35,6 +40,12 @@
     "FuelSystem",
     "IgnitionCoils",
     "Accessories",
+    "OilDipstick",
+    "TurboHousing",
+    "TurboCompressor",
+    "TurboWastegate",
+    "TurboOilFeed",
+    "TurboWheel",
     "Piston_1",
     "ConRod_1",
     "Valve_I1",

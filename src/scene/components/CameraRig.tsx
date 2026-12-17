@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { PowertrainMode } from '../../types/powertrain';
 
-export type CameraPresetId = 'iso' | 'engine' | 'valvetrain' | 'gearbox' | 'axle';
+export type CameraPresetId = 'iso' | 'engine' | 'valvetrain' | 'turbo' | 'gearbox' | 'axle' | 'chassis';
 
 export interface CameraGoal {
   pos: THREE.Vector3;
@@ -14,8 +14,10 @@ export const CAMERA_PRESET_LABELS: Array<[CameraPresetId, string]> = [
   ['iso', 'Iso'],
   ['engine', 'Engine'],
   ['valvetrain', 'Head'],
+  ['turbo', 'Turbo'],
   ['gearbox', 'Gearbox'],
   ['axle', 'Axle'],
+  ['chassis', 'Chassis'],
 ];
 
 export function getPresetGoal(
@@ -29,6 +31,12 @@ export function getPresetGoal(
       ? { pos: new THREE.Vector3(2.85 + dx, 1.92, 1.75), target: new THREE.Vector3(1.75 + dx, 0.96, 0) }
       : { pos: new THREE.Vector3(2.55 + dx, 1.82, 1.15), target: new THREE.Vector3(1.75 + dx, 1.38, 0) };
   }
+  if (id === 'turbo') {
+    return {
+      pos: new THREE.Vector3(2.45 + dx, 1.5, -2.35),
+      target: new THREE.Vector3(1.4 + dx, 0.9, -0.58),
+    };
+  }
   if (id === 'engine') {
     return { pos: new THREE.Vector3(3.35 + dx, 1.85, 2.25), target: new THREE.Vector3(1.75 + dx, 0.96, 0) };
   }
@@ -40,6 +48,9 @@ export function getPresetGoal(
   }
   if (id === 'axle') {
     return { pos: new THREE.Vector3(-3.75 - dx, 2.05, 2.95), target: new THREE.Vector3(-1.75 - dx, 0.48, 0) };
+  }
+  if (id === 'chassis') {
+    return { pos: new THREE.Vector3(5.85, 2.65, 6.4), target: new THREE.Vector3(0.55, 0.58, 0) };
   }
   return { pos: new THREE.Vector3(5.5, 3.2, 5.9), target: new THREE.Vector3(0, 0.62, 0) };
 }

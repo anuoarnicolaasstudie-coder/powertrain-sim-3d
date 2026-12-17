@@ -27,6 +27,12 @@ export function validateOptionalMachineSpecs(
       if (!Array.isArray(g.firingOrder) || g.firingOrder.some((c) => !isPos(c))) {
         errors.push('iceGeometry.firingOrder must be an array of cylinder numbers.');
       }
+      if (
+        g.boostMaxPa !== undefined &&
+        (typeof g.boostMaxPa !== 'number' || !Number.isFinite(g.boostMaxPa) || g.boostMaxPa < 0)
+      ) {
+        errors.push('iceGeometry.boostMaxPa must be >= 0.');
+      }
       if (errors.length === 0) iceGeometry = g as unknown as IceGeometrySpec;
     }
   }

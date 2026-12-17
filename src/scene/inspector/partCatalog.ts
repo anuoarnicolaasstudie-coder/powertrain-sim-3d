@@ -52,6 +52,16 @@ function matchKey(rawName: string): string | null {
   if (/^Inverter(Coldplate|SiCModules|Caps|GatePcb)$/i.test(n)) return 'InverterInternals';
   if (/^Caliper_[LR]$/i.test(n)) return 'Caliper';
   if (/^Upright_[LR]$/i.test(n)) return 'Upright';
+  if (/^Turbo(Housing|Compressor|Wastegate|OilFeed)/i.test(n)) return 'TurboHousing';
+  if (/^TurboWheel/i.test(n)) return 'TurboWheel';
+  if (/^OilDipstick/i.test(n)) return 'Accessories';
+  if (/^ChassisSubframe/i.test(n)) return 'ChassisSubframe';
+  if (/^ChassisMonocoque/i.test(n)) return 'ChassisMonocoque';
+  if (/^RearSusp_[LR]/i.test(n)) return 'RearSusp';
+  if (/^Coilover_[LR]/i.test(n)) return 'Coilover';
+  if (/^(IceCoolingExhaust|IceExhaustPipes)/i.test(n)) return 'IceCoolingExhaust';
+  if (/^EvBattery(Pack|HvBusbars)/i.test(n)) return 'EvBatteryPack';
+  if (/^(FrontAxleSteering|FrontWheel|FrontCalipers)/i.test(n)) return 'FrontAxleSteering';
   return null;
 }
 
@@ -106,6 +116,13 @@ export function buildPartInspectionInfo(
         { label: 'POWER', value: `${powerKw} kW` },
       ];
       break;
+    case 'ice-turbo':
+      telemetry = [
+        { label: 'BOOST', value: `${(simState.turbo.boostPressurePa / 1e5).toFixed(2)} bar` },
+        { label: 'TURBO', value: `${Math.round(simState.turbo.turboRpm).toLocaleString()} RPM` },
+        { label: 'IAT', value: `${simState.turbo.chargeAirTempC.toFixed(0)} °C` },
+      ];
+      break;
     case 'ev-rotor':
     case 'ev-stator':
     case 'ev-inverter':
@@ -113,6 +130,13 @@ export function buildPartInspectionInfo(
         { label: 'SPEED', value: `${rpm} RPM` },
         { label: 'TORQUE', value: `${simState.engineTorqueNm.toFixed(0)} N·m` },
         { label: 'INVERTER', value: `${coreTempC.toFixed(0)} °C` },
+      ];
+      break;
+    case 'ev-battery':
+      telemetry = [
+        { label: 'REGEN', value: `${(simState.brakes.regenPowerW / 1000).toFixed(1)} kW` },
+        { label: 'SPEED', value: `${(simState.speedMs * 3.6).toFixed(1)} km/h` },
+        { label: 'PACK', value: `${coreTempC.toFixed(0)} °C` },
       ];
       break;
     case 'gearbox':
@@ -134,6 +158,30 @@ export function buildPartInspectionInfo(
         { label: 'WHEEL', value: `${wheelRpm} RPM` },
         { label: 'TRACTIVE', value: `${(simState.forces.tractiveForceN / 1000).toFixed(2)} kN` },
         { label: 'SPEED', value: `${(simState.speedMs * 3.6).toFixed(1)} km/h` },
+      ];
+      break;
+    case 'brake':
+      telemetry = [
+        { label: 'DISC TEMP', value: `${simState.brakes.discTempC.toFixed(0)} °C` },
+        { label: 'HYDRAULIC', value: `${(simState.brakes.hydraulicPowerW / 1000).toFixed(1)} kW` },
+        { label: 'REGEN', value: `${(simState.brakes.regenPowerW / 1000).toFixed(1)} kW` },
+      ];
+      break;
+    case 'chassis':
+      telemetry = [
+        { label: 'PITCH', value: `${((simState.chassisDynamics.pitchRad * 180) / Math.PI).toFixed(2)}°` },
+        {
+          label: 'LOAD F/R',
+          value: `${Math.round(simState.chassisDynamics.frontLoadFraction * 100)}/${Math.round(simState.chassisDynamics.rearLoadFraction * 100)}%`,
+        },
+        { label: 'SLIP', value: `${(simState.chassisDynamics.tireSlipRatio * 100).toFixed(1)}%` },
+      ];
+      break;
+    case 'suspension':
+      telemetry = [
+        { label: 'REAR COMP', value: `${(simState.chassisDynamics.rearCompM * 1000).toFixed(1)} mm` },
+        { label: 'REAR LOAD', value: `${(simState.chassisDynamics.rearNormalForceN / 1000).toFixed(2)} kN` },
+        { label: 'PITCH', value: `${((simState.chassisDynamics.pitchRad * 180) / Math.PI).toFixed(2)}°` },
       ];
       break;
     default:

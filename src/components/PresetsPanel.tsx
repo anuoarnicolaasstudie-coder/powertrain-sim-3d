@@ -81,9 +81,10 @@ export function PresetsPanel({
   return (
     <div className="space-y-4 text-xs">
       {/* Sub-navigation: Vehicle Presets vs 3D Blender GLB Studio */}
-      <div className="grid grid-cols-2 border border-[#303030] bg-[#202020] text-[11px] font-semibold uppercase tracking-[1px]">
+      <div role="group" aria-label="Preset section" className="grid select-none grid-cols-2 border border-[#303030] bg-[#202020] text-[11px] font-semibold uppercase tracking-[1px]">
         <button
           type="button"
+          aria-pressed={section === 'presets'}
           onClick={() => setSection('presets')}
           className={`border-r border-[#303030] py-2 transition ${
             section === 'presets' ? 'bg-[#da291c] text-white' : 'text-[#969696] hover:text-white'
@@ -93,6 +94,7 @@ export function PresetsPanel({
         </button>
         <button
           type="button"
+          aria-pressed={section === 'assets'}
           onClick={() => setSection('assets')}
           className={`py-2 transition ${
             section === 'assets' ? 'bg-[#da291c] text-white' : 'text-[#969696] hover:text-white'

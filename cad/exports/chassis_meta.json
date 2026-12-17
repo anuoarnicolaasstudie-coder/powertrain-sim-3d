@@ -1,0 +1,197 @@
+{
+  "displayScale": 1.0,
+  "rearAxleX_M": -1.75,
+  "frontAxleX_M": 3.18,
+  "wheelbaseSceneM": 4.93,
+  "powertrainY_M": 0.68,
+  "trackHalfZ_M": 1.0,
+  "tireRadiusM": 0.445,
+  "frontWheelPivotL_M": [
+    3.18,
+    0.445,
+    -1.0
+  ],
+  "frontWheelPivotR_M": [
+    3.18,
+    0.445,
+    1.0
+  ],
+  "coiloverUpperPivotL_M": [
+    -1.75,
+    1.02,
+    -0.62
+  ],
+  "coiloverUpperPivotR_M": [
+    -1.75,
+    1.02,
+    0.62
+  ],
+  "coiloverRestLengthM": 0.507,
+  "glbBytes": 2182808,
+  "totalTriangles": 120472,
+  "solidCount": 20,
+  "nodes": {
+    "ChassisSubframe": {
+      "triangles": 7090,
+      "volumeMm3": 61508887.34,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "ChassisMonocoque": {
+      "triangles": 612,
+      "volumeMm3": 290157942.4,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "RearSusp_L": {
+      "triangles": 1162,
+      "volumeMm3": 1108188.08,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "RearSusp_R": {
+      "triangles": 1164,
+      "volumeMm3": 1108188.03,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "Coilover_L": {
+      "triangles": 1144,
+      "volumeMm3": 556520.57,
+      "pivotM": [
+        -1.75,
+        1.02,
+        -0.62
+      ]
+    },
+    "Coilover_L_Spring": {
+      "triangles": 11028,
+      "volumeMm3": 185745.89,
+      "pivotM": [
+        -1.75,
+        1.02,
+        -0.62
+      ]
+    },
+    "Coilover_R": {
+      "triangles": 1144,
+      "volumeMm3": 556520.57,
+      "pivotM": [
+        -1.75,
+        1.02,
+        0.62
+      ]
+    },
+    "Coilover_R_Spring": {
+      "triangles": 10886,
+      "volumeMm3": 185745.89,
+      "pivotM": [
+        -1.75,
+        1.02,
+        0.62
+      ]
+    },
+    "IceCoolingExhaust": {
+      "triangles": 13720,
+      "volumeMm3": 33005647.44,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "IceExhaustPipes": {
+      "triangles": 28462,
+      "volumeMm3": 15731741.93,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "EvBatteryPack": {
+      "triangles": 284,
+      "volumeMm3": 147108320.0,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "EvBatteryHvBusbars": {
+      "triangles": 31376,
+      "volumeMm3": 2462728.92,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "FrontAxleSteering": {
+      "triangles": 2168,
+      "volumeMm3": 5696393.73,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "FrontWheel_L": {
+      "triangles": 1820,
+      "volumeMm3": 23775065.65,
+      "pivotM": [
+        3.18,
+        0.445,
+        -1.0
+      ]
+    },
+    "FrontWheel_L_Tire": {
+      "triangles": 3124,
+      "volumeMm3": 81276939.41,
+      "pivotM": [
+        3.18,
+        0.445,
+        -1.0
+      ]
+    },
+    "FrontWheel_R": {
+      "triangles": 1820,
+      "volumeMm3": 23775065.65,
+      "pivotM": [
+        3.18,
+        0.445,
+        1.0
+      ]
+    },
+    "FrontWheel_R_Tire": {
+      "triangles": 3124,
+      "volumeMm3": 81276939.41,
+      "pivotM": [
+        3.18,
+        0.445,
+        1.0
+      ]
+    },
+    "FrontCalipers": {
+      "triangles": 344,
+      "volumeMm3": 2155108.13,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  }
+}

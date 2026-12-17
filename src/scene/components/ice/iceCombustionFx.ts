@@ -100,3 +100,91 @@ export function dampIceExplodedCovers(
     node.position.z = THREE.MathUtils.damp(node.position.z, base.z + dz * scale, 8, dt);
   }
 }
+
+const CYLINDER_PHASES = [0, Math.PI, Math.PI, 0];
+const FIRING_OFFSETS = [0, 3 * Math.PI, Math.PI, 2 * Math.PI];
+
+export function applyValveLift(
+  node: THREE.Object3D | undefined,
+  lift: number,
+  cosVA: number,
+  sinVA: number,
+  zDir: number,
+  fallbackY: number,
+  fallbackZ: number,
+): void {
+  if (!node) return;
+  if (node.userData.__baseY === undefined) {
+    node.userData.__baseY = node.position.y || fallbackY;
+    node.userData.__baseZ = node.position.z || zDir * fallbackZ;
+  }
+  node.position.y = (node.userData.__baseY as number) - lift * cosVA;
+  node.position.z = (node.userData.__baseZ as number) - zDir * lift * sinVA;
+}
+
+export interface IceKinematicsSpec {
+  crankRadiusM: number;
+  rodLengthM: number;
+  valveAngleRad: number;
+  maxValveLiftM: number;
+  valveSeatY_M: number;
+  valveSeatZ_M: number;
+}
+
+export function updateIceSliderCrankAndValves(
+  nodes: Record<string, THREE.Object3D>,
+  gasMats: (THREE.MeshStandardMaterial | null)[],
+  theta: number,
+  throttle: number,
+  firingActive: boolean,
+  loadNorm: number,
+  spec: IceKinematicsSpec,
+): void {
+  const crank = nodes.Crankshaft;
+  if (crank) crank.rotation.x = theta;
+  const flywheel = nodes.Flywheel;
+  if (flywheel && flywheel.parent !== crank) flywheel.rotation.x = theta;
+  if (nodes.IntakeCam) nodes.IntakeCam.rotation.x = theta * 0.5;
+  if (nodes.ExhaustCam) nodes.ExhaustCam.rotation.x = theta * 0.5;
+  if (nodes.ThrottlePlate) nodes.ThrottlePlate.rotation.y = -(0.12 + throttle * 1.38);
+
+  const cycle720 = theta % (Math.PI * 4);
+  const cosVA = Math.cos(spec.valveAngleRad);
+  const sinVA = Math.sin(spec.valveAngleRad);
+
+  for (let i = 0; i < 4; i += 1) {
+    const phi = theta + CYLINDER_PHASES[i];
+    const pinY = spec.crankRadiusM * Math.cos(phi);
+    const pinZ = spec.crankRadiusM * Math.sin(phi);
+    const pistonY = pinY + Math.sqrt(Math.max(1e-5, spec.rodLengthM * spec.rodLengthM - pinZ * pinZ));
+
+    const piston = nodes[`Piston_${i + 1}`];
+    if (piston) piston.position.y = pistonY;
+
+    const rod = nodes[`ConRod_${i + 1}`];
+    if (rod) {
+      rod.position.y = (pinY + pistonY) * 0.5;
+      rod.position.z = pinZ * 0.5;
+      rod.rotation.x = -Math.atan2(pinZ, pistonY - pinY);
+    }
+
+    const sinceFire = (cycle720 - FIRING_OFFSETS[i] + Math.PI * 4) % (Math.PI * 4);
+    const inLift =
+      sinceFire >= Math.PI * 2 && sinceFire <= Math.PI * 3
+        ? spec.maxValveLiftM * Math.sin(sinceFire - Math.PI * 2)
+        : 0;
+    const exLift =
+      sinceFire >= Math.PI && sinceFire <= Math.PI * 2
+        ? spec.maxValveLiftM * Math.sin(sinceFire - Math.PI)
+        : 0;
+
+    applyValveLift(nodes[`Valve_In_${i + 1}`], inLift, cosVA, sinVA, 1, spec.valveSeatY_M, spec.valveSeatZ_M);
+    applyValveLift(nodes[`Valve_I${i * 2 + 1}`], inLift, cosVA, sinVA, 1, spec.valveSeatY_M, spec.valveSeatZ_M);
+    applyValveLift(nodes[`Valve_I${i * 2 + 2}`], inLift, cosVA, sinVA, 1, spec.valveSeatY_M, spec.valveSeatZ_M);
+    applyValveLift(nodes[`Valve_Ex_${i + 1}`], exLift, cosVA, sinVA, -1, spec.valveSeatY_M, spec.valveSeatZ_M);
+    applyValveLift(nodes[`Valve_E${i * 2 + 1}`], exLift, cosVA, sinVA, -1, spec.valveSeatY_M, spec.valveSeatZ_M);
+    applyValveLift(nodes[`Valve_E${i * 2 + 2}`], exLift, cosVA, sinVA, -1, spec.valveSeatY_M, spec.valveSeatZ_M);
+
+    updateFourStrokeGlow(gasMats[i], sinceFire, firingActive, loadNorm);
+  }
+}

@@ -12,9 +12,19 @@ interface InspectorSceneGroupProps {
   children: React.ReactNode;
 }
 
+function isHierarchyVisible(obj: THREE.Object3D): boolean {
+  let cur: THREE.Object3D | null = obj;
+  while (cur) {
+    if (!cur.visible) return false;
+    cur = cur.parent;
+  }
+  return true;
+}
+
 function pickInspectableHit(intersections: THREE.Intersection[]): string | null {
   let translucentFallback: string | null = null;
   for (const hit of intersections) {
+    if (!isHierarchyVisible(hit.object)) continue;
     const name = resolveInspectablePartName(hit.object);
     if (!name) continue;
     const mesh = hit.object as THREE.Mesh;

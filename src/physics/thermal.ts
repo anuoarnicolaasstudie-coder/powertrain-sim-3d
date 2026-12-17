@@ -8,7 +8,8 @@ export function createInitialThermalState(mode: PowertrainMode): ThermalState {
 
 /**
  * Steps lumped thermal capacitances (Coolant/Oil in ICE; Stator/SiC Inverter + Battery SOC in EV).
- * Uses strict SI time step (dt in s), thermal power (W), vehicle speed (m/s), and battery capacity (kWh).
+ * Uses strict SI time step (dt in s), signed electrical power (W; negative recovers EV SOC via regen),
+ * thermal heat rejection (W), vehicle speed (m/s), and battery capacity (kWh).
  */
 export function stepThermalState(
   prev: ThermalState,

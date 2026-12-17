@@ -3,12 +3,17 @@ export type PartKind =
   | 'ice-valvetrain'
   | 'ice-exhaust'
   | 'ice-air'
+  | 'ice-turbo'
   | 'ev-rotor'
   | 'ev-stator'
   | 'ev-inverter'
+  | 'ev-battery'
   | 'gearbox'
   | 'diff'
-  | 'wheel';
+  | 'wheel'
+  | 'brake'
+  | 'chassis'
+  | 'suspension';
 
 export interface StaticPartSpec {
   title: string;
@@ -76,8 +81,17 @@ export function buildStaticPartSpecs(
     DiffRingCarrier: p('Bevel Ring Gear & Spider Cage', 'Rear Differential Carrier', 'Carburized Gear Steel', 'Final Drive Reduction Carrier', 'diff'),
     Wheel: p('10-Spoke Forged Motorsport Rim', 'Rear Axle Assembly', 'CNC Forged 6061-T6 Billet', '18" Concave · 5-Lug Center Bore', 'wheel'),
     WheelTire: p('225/45R18 Track Radial Tire', 'Dyno Roller Interface', 'Matte Vulcanized Track Compound', `Ø ${tireDiamMm.toFixed(0)} mm · Twin-Roller Cradle`, 'wheel'),
-    BrakeRotor: p('2-Piece Floating Drilled Rotor', 'Braking System', 'Cast Iron Disc / Anodized Hat', 'Cross-Drilled & Slotted · Brass Bobbins', 'wheel'),
-    Caliper: p('6-Piston Brembo Monobloc Caliper', 'Braking System', 'Rosso Corsa Gloss Aluminum', 'Bridged Spine · 6 Opposed Pistons', 'wheel'),
+    BrakeRotor: p('2-Piece Floating Drilled Rotor', 'Braking System', 'Cast Iron Disc / Anodized Hat', 'Cross-Drilled & Slotted · Brass Bobbins', 'brake'),
+    Caliper: p('6-Piston Brembo Monobloc Caliper', 'Braking System', 'Rosso Corsa Gloss Aluminum', 'Bridged Spine · 6 Opposed Pistons', 'brake'),
     Upright: p('Forged Hub Knuckle Upright', 'Rear Suspension Hub', 'Bead-Blasted Cast Aluminum', 'Wheel Bearing & Caliper Mount', 'wheel'),
+    TurboHousing: p('Turbocharger Volute & Wastegate', 'ICE Forced Induction (-Z)', 'Cast Inconel Turbine / Billet Compressor', 'Pneumatic Wastegate + Charge Elbow', 'ice-turbo'),
+    TurboWheel: p('Dual-Impeller Turbo Rotor Shaft', 'ICE Forced Induction', 'Mirror-Turned Inconel & Billet Impeller', '0–170,000 RPM · Floating Journal', 'ice-turbo'),
+    ChassisSubframe: p('Extruded Aluminum Spaceframe', 'Rolling Chassis Architecture', 'Bead-Blasted 6061-T6 Extrusion', 'Front/Rear Subframe Rails & Shock Towers', 'chassis'),
+    ChassisMonocoque: p('Carbon-Fiber Monocoque Tub', 'Rolling Chassis Shell', '2x2 Twill Carbon Fiber Composite', 'Structural Floor Pan & Sill Rockers', 'chassis'),
+    RearSusp: p('Forged Rear Double-Wishbone', 'Rear Axle Kinematics', 'Bead-Blasted Forged Aluminum', 'Upper/Lower A-Arms + Anti-Roll Bar', 'suspension'),
+    Coilover: p('Motorsport Coilover Damper', 'Rear Suspension Spring/Damper', 'CNC Aluminum Body / Rosso Spring', 'Live Squat & Dive Travel Compression', 'suspension'),
+    IceCoolingExhaust: p('Crossflow Radiator & Titanium Exhaust', 'ICE Cooling & Rear Exhaust', 'Brazed Aluminum Core / Titanium Pipes', 'Front Intercooler + Twin Rear Mufflers', 'ice-exhaust'),
+    EvBatteryPack: p('800V Skateboard Battery Pack', 'EV Underfloor Energy Storage', 'Extruded Al Crash Rails / HV Busbars', 'Structural Cell Modules + Cooling Plate', 'ev-battery'),
+    FrontAxleSteering: p('Front Wishbones, Rack & 225/45R18', 'Front Axle & Steering', 'Forged Aluminum / Matte Track Rubber', 'Double-Wishbone + Steering Tie Rods', 'chassis'),
   };
 }

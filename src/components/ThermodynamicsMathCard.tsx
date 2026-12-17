@@ -24,14 +24,21 @@ export function ThermodynamicsMathCard({
 }: ThermodynamicsMathCardProps) {
   if (preset.mode === 'ICE') {
     const g = resolveIceGeometry(preset);
-    const t = computeIceCycleTelemetry(preset, simState.engineRpm, simState.engineTorqueNm, inputs.throttle);
+    const t = computeIceCycleTelemetry(
+      preset,
+      simState.engineRpm,
+      simState.engineTorqueNm,
+      inputs.throttle,
+      simState.turbo.boostPressurePa,
+    );
     const dispL = t.displacementM3 * 1000;
     const bmepBar = t.bmepPa / 1e5;
+    const tb = simState.turbo;
 
     return (
       <div className="space-y-1 border border-[#303030] border-l-2 border-l-[#f6e500] bg-[#262626] p-3">
         <div className="text-[11px] font-semibold uppercase tracking-[1.1px] text-[#f6e500]">
-          4. Cycle Thermodynamics, Slider-Crank & Thermal
+          4. Cycle Thermodynamics, Boost &amp; Thermal
         </div>
         <KaTeXLine
           tex={`V_d = ${dispL.toFixed(3)}\\;\\text{L}\\;(${g.cylinders}\\times${(g.boreM * 1000).toFixed(0)}\\!\\times\\!${(g.strokeM * 1000).toFixed(0)}\\,\\text{mm})`}
@@ -39,14 +46,21 @@ export function ThermodynamicsMathCard({
         <KaTeXLine
           tex={`\\text{BMEP} = \\frac{4\\pi T_e}{V_d} = ${bmepBar.toFixed(2)}\\;\\text{bar}`}
         />
+        {tb.enabled && (
+          <>
+            <KaTeXLine
+              tex={`p_{\\text{boost}} = ${(tb.boostPressurePa / 1e5).toFixed(2)}\\;\\text{bar},\\; N_t = ${(tb.turboRpm / 1000).toFixed(1)}\\;\\text{kRPM}`}
+            />
+            <KaTeXLine
+              tex={`\\text{WG} = ${(tb.wastegateDuty * 100).toFixed(0)}\\%,\\; T_{\\text{chg}} = ${tb.chargeAirTempC.toFixed(1)}^\\circ\\text{C}`}
+            />
+          </>
+        )}
         <KaTeXLine
-          tex={`\\bar{v}_p = ${t.meanPistonSpeedMs.toFixed(2)}\\;\\text{m/s},\\quad F_{2,\\max} = ${t.secondaryShakePeakN.toFixed(0)}\\;\\text{N}`}
+          tex={`\\bar{v}_p = ${t.meanPistonSpeedMs.toFixed(2)}\\;\\text{m/s},\\; \\dot{Q}_{\\text{rej}} = ${(t.heatRejectionW / 1000).toFixed(1)}\\;\\text{kW}`}
         />
         <KaTeXLine
-          tex={`\\dot{Q}_{\\text{rej}} = ${(t.heatRejectionW / 1000).toFixed(1)}\\;\\text{kW}`}
-        />
-        <KaTeXLine
-          tex={`T_{\\text{cool}} = ${thermalState.coreTempC.toFixed(1)}^\\circ\\text{C},\\quad T_{\\text{oil}} = ${thermalState.auxTempC.toFixed(1)}^\\circ\\text{C}`}
+          tex={`T_{\\text{cool}} = ${thermalState.coreTempC.toFixed(1)}^\\circ\\text{C},\\; T_{\\text{oil}} = ${thermalState.auxTempC.toFixed(1)}^\\circ\\text{C}`}
         />
       </div>
     );
@@ -56,7 +70,7 @@ export function ThermodynamicsMathCard({
   return (
     <div className="space-y-1 border border-[#303030] border-l-2 border-l-[#f6e500] bg-[#262626] p-3">
       <div className="text-[11px] font-semibold uppercase tracking-[1.1px] text-[#f6e500]">
-        4. IPMSM dq-Axis, DC Bus & Thermal
+        4. IPMSM dq-Axis, DC Bus &amp; Thermal
       </div>
       <KaTeXLine
         tex={`i_d = ${ev.idCurrentA.toFixed(1)}\\;\\text{A},\\quad i_q = ${ev.iqCurrentA.toFixed(1)}\\;\\text{A}`}
@@ -68,7 +82,7 @@ export function ThermodynamicsMathCard({
         tex={`\\eta_{\\text{drive}} = ${(ev.driveEfficiency * 100).toFixed(1)}\\%,\\quad P_{\\text{loss}} = ${(ev.heatRejectionW / 1000).toFixed(2)}\\;\\text{kW}`}
       />
       <KaTeXLine
-        tex={`\\text{SOC} = ${(thermalState.batterySoc * 100).toFixed(2)}\\%,\\; T_{\\text{stator}} = ${thermalState.coreTempC.toFixed(1)}^\\circ\\text{C},\\; T_{\\text{inv}} = ${thermalState.auxTempC.toFixed(1)}^\\circ\\text{C}`}
+        tex={`\\text{SOC} = ${(thermalState.batterySoc * 100).toFixed(2)}\\%,\\; T_{\\text{stator}} = ${thermalState.coreTempC.toFixed(1)}^\\circ\\text{C}`}
       />
     </div>
   );

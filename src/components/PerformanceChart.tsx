@@ -104,9 +104,10 @@ export function PerformanceChart({ preset, inputs, simState, thermalState }: Per
                   ? '4-Stroke Cycle & Shaking'
                   : 'IPMSM dq-Axis & Losses'}
           </span>
-          <div className="grid w-full grid-cols-3 border border-[#303030] bg-[#181818] text-[10px] select-none">
+          <div role="group" aria-label="Chart mode" className="grid w-full grid-cols-3 border border-[#303030] bg-[#181818] text-[10px] select-none">
             <button
               type="button"
+              aria-pressed={chartMode === 'engine'}
               onClick={() => setChartMode('engine')}
               className={`border-r border-[#303030] px-2 py-1.5 text-center font-semibold uppercase tracking-[0.8px] transition ${
                 chartMode === 'engine' ? 'bg-[#da291c] text-white' : 'text-[#969696] hover:text-white'
@@ -116,6 +117,7 @@ export function PerformanceChart({ preset, inputs, simState, thermalState }: Per
             </button>
             <button
               type="button"
+              aria-pressed={chartMode === 'tractive'}
               onClick={() => setChartMode('tractive')}
               className={`border-r border-[#303030] px-2 py-1.5 text-center font-semibold uppercase tracking-[0.8px] transition ${
                 chartMode === 'tractive' ? 'bg-[#da291c] text-white' : 'text-[#969696] hover:text-white'
@@ -125,6 +127,7 @@ export function PerformanceChart({ preset, inputs, simState, thermalState }: Per
             </button>
             <button
               type="button"
+              aria-pressed={chartMode === 'cycle'}
               onClick={() => setChartMode('cycle')}
               className={`px-2 py-1.5 text-center font-semibold uppercase tracking-[0.8px] transition ${
                 chartMode === 'cycle' ? 'bg-[#da291c] text-white' : 'text-[#969696] hover:text-white'

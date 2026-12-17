@@ -14,6 +14,7 @@ export interface IceGeometrySpec {
   compressionRatio: number;
   reciprocatingMassKg: number;
   firingOrder: number[];
+  boostMaxPa?: number;
 }
 
 export interface EvElectricsSpec {
@@ -103,7 +104,41 @@ export interface SimInputs {
   throttle: number;
   gearIndex: number;
   roadGradeRad: number;
+  brakePedal?: number;
   overrides?: SimOverrides;
+}
+
+export interface TurboState {
+  enabled: boolean;
+  turboOmegaRadS: number;
+  turboRpm: number;
+  boostPressurePa: number;
+  boostMaxPa: number;
+  wastegateDuty: number;
+  chargeAirTempC: number;
+  boostTorqueFactor: number;
+}
+
+export interface BrakeState {
+  brakePedal: number;
+  totalBrakeForceN: number;
+  hydraulicBrakeForceN: number;
+  regenBrakeForceN: number;
+  regenTorqueNm: number;
+  regenPowerW: number;
+  hydraulicPowerW: number;
+  discTempC: number;
+}
+
+export interface ChassisDynamicsState {
+  frontLoadFraction: number;
+  rearLoadFraction: number;
+  frontNormalForceN: number;
+  rearNormalForceN: number;
+  pitchRad: number;
+  frontCompM: number;
+  rearCompM: number;
+  tireSlipRatio: number;
 }
 
 export interface ForceBreakdown {
@@ -135,4 +170,7 @@ export interface SimState {
   revLimited: boolean;
   clutchSlipping: boolean;
   forces: ForceBreakdown;
+  turbo: TurboState;
+  brakes: BrakeState;
+  chassisDynamics: ChassisDynamicsState;
 }

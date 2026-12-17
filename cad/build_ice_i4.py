@@ -22,6 +22,7 @@ from build123d import (
     Plane,
     Shape,
     Spline,
+    insert,
     loft,
     sweep,
 )
@@ -39,6 +40,7 @@ from ice_parts import (
     DISPLAY_SCALE,
     STROKE_MM,
     TIMING_X_MM,
+    TURBO_PIVOT_MM,
     VALVE_ANGLE_DEG,
     VALVE_SEAT_Y_MM,
     VALVE_SEAT_Z_MM,
@@ -48,6 +50,8 @@ from ice_parts import (
     build_flywheel,
     build_piston_at_origin,
     build_single_valve_solid,
+    build_turbocharger,
+    make_hex_flange_bolt,
     make_ribbed_belt_loop,
 )
 
@@ -81,12 +85,14 @@ def build_block_and_head() -> tuple[Shape, Shape, Shape, Shape]:
                     Cylinder(16.5, 6.0, rotation=(90, 0, 0))
                 with Locations((fx, 146.0, sz * 87.5)):
                     Cylinder(13.0, 4.0, rotation=(90, 0, 0), mode=Mode.SUBTRACT)
-        # Engine mount bosses & oil filter mounting pad on +Z skirt
+        # Engine mount bosses & oil filter mounting pad on +Z skirt & -Z turbo oil gallery boss
         for sz in (-110.0, 110.0):
             with Locations((-36.0, 14.0, sz)):
                 Box(42.0, 32.0, 16.0)
         with Locations((28.0, 24.0, 104.5)):
             Cylinder(36.0, 5.0)
+        with Locations((-72.0, 24.0, -104.5)):
+            Cylinder(7.0, 3.0)
         # Rear bellhousing flange + perimeter dowel/bolt lugs
         with Locations((-205.0, 0.0, 0.0)):
             Cylinder(152.0, 12.0, rotation=(0, 90, 0))
@@ -109,11 +115,12 @@ def build_block_and_head() -> tuple[Shape, Shape, Shape, Shape]:
             Box(392.0, 12.0, 222.0)
         with Locations((11.0, -142.0, 0)):
             Box(370.0, 88.0, 184.0)
-        # Perimeter flange bolts on underside of oil pan flange (14 bolts)
-        for bx in range(-160, 190, 56):
-            for bz in (-104.0, 104.0):
-                with Locations((float(bx), -100.0, bz)):
-                    Cylinder(4.0, 4.0, rotation=(90, 0, 0))
+        # Perimeter hex-head flange bolts on underside of oil pan flange (22 bolts)
+        oil_bolt = make_hex_flange_bolt("y", -1.0, 3.6, 3.2, 4.8, 1.2)
+        oil_pts = [(float(bx), -98.2, bz) for bx in range(-172, 195, 40) for bz in (-103.5, 103.5)]
+        oil_pts.extend([(-178.0, -98.2, -55.0), (-178.0, -98.2, 55.0)])
+        with Locations(*oil_pts):
+            insert(oil_bolt)
         # Bottom longitudinal/transverse cooling fins
         for fx in range(-150, 175, 28):
             with Locations((float(fx), -190.5, 0)):
@@ -146,7 +153,9 @@ def build_block_and_head() -> tuple[Shape, Shape, Shape, Shape]:
         for cz in (-CAM_Z_MM, CAM_Z_MM):
             with Locations((0, CAM_Y_MM, cz)):
                 Cylinder(24.5, 420.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
-        # 5 machined camshaft bearing cap bridges + 20 hex cap bolts
+        # 5 machined camshaft bearing cap bridges + 20 hex-head flange bolts
+        head_bolt = make_hex_flange_bolt("y", 1.0, 3.4, 3.0, 4.6, 1.1)
+        head_bolt_pts: list[tuple[float, float, float]] = []
         for mx in (-192.0, -96.0, 0.0, 96.0, 192.0):
             with Locations((mx, DECK_Y_MM + 126.0, 0)):
                 Box(18.0, 28.0, 152.0)
@@ -156,8 +165,9 @@ def build_block_and_head() -> tuple[Shape, Shape, Shape, Shape]:
                 with Locations((mx, CAM_Y_MM, cz)):
                     Cylinder(13.6, 22.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
             for bz in (-70.0, -41.0, 41.0, 70.0):
-                with Locations((mx, DECK_Y_MM + 141.5, bz)):
-                    Cylinder(3.4, 4.0, rotation=(90, 0, 0))
+                head_bolt_pts.append((mx, DECK_Y_MM + 139.9, bz))
+        with Locations(*head_bolt_pts):
+            insert(head_bolt)
 
     with BuildPart() as valve_cover:
         # Raised twin cam galleries + recessed central spark plug valley (clears bridges <= 363)
@@ -175,18 +185,25 @@ def build_block_and_head() -> tuple[Shape, Shape, Shape, Shape]:
         # Recessed central spark-plug valley floor
         with Locations((0, 346.5, 0)):
             Box(412.0, 7.0, 60.0)
-        # Perimeter gasket skirt + 10 perimeter flange bolts
+        # Perimeter gasket skirt + 32 perimeter & valley hex-head flange bolts
         with Locations((0, 336.0, 0)):
-            Box(412.0, 8.0, 172.0)
+            Box(418.0, 8.0, 182.0)
         with Locations((0, 336.0, 0)):
-            Box(402.0, 10.0, 152.0, mode=Mode.SUBTRACT)
+            Box(404.0, 10.0, 152.0, mode=Mode.SUBTRACT)
         for vz in (-56.0, 56.0):
             with Locations((205.0, CAM_Y_MM, vz)):
                 Cylinder(14.5, 16.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
-        for bx in (-180.0, -90.0, 0.0, 90.0, 180.0):
-            for bz in (-81.0, 81.0):
-                with Locations((bx, 341.5, bz)):
-                    Cylinder(3.8, 4.0, rotation=(90, 0, 0))
+        vc_bolt = make_hex_flange_bolt("y", 1.0, 3.4, 3.0, 4.6, 1.1)
+        vc_pts = [
+            (float(bx), 339.9, bz)
+            for bx in (-196, -156, -116, -76, -36, 4, 44, 84, 124, 164, 198)
+            for bz in (-87.5, 87.5)
+        ]
+        vc_pts.extend(
+            [(mx, 349.9, bz) for mx in (-192.0, -96.0, 0.0, 96.0, 192.0) for bz in (-20.0, 20.0)]
+        )
+        with Locations(*vc_pts):
+            insert(vc_bolt)
         # 4 central spark-plug well collars & bores
         for cx in CYL_X_MM:
             with Locations((cx, 350.0, 0)):
@@ -208,13 +225,13 @@ def build_intake_and_fuel() -> tuple[Shape, Shape, Shape]:
     """Build CNC flange + swan-neck runners + lofted plenum + TB/TPS, ThrottlePlate, and FuelSystem."""
     tbx, tby, tbz = TB_CENTER_MM
     with BuildPart() as intake_asm:
-        # CNC scalloped intake head flange (z = 88.3..98.3)
+        # CNC scalloped intake head flange (z = 88.3..98.3) + 16 hex-head flange bolts
         with Locations((0, 268.0, 93.3)):
             Box(368.0, 46.0, 10.0)
-        for bx in (-172.0, -96.0, 0.0, 96.0, 172.0):
-            for by in (250.0, 286.0):
-                with Locations((bx, by, 99.5)):
-                    Cylinder(4.0, 4.0)
+        in_bolt = make_hex_flange_bolt("z", 1.0, 3.6, 3.2, 4.8, 1.2)
+        in_pts = [(bx, by, 98.2) for bx in (-172.0, -120.0, -72.0, -24.0, 24.0, 72.0, 120.0, 172.0) for by in (250.0, 286.0)]
+        with Locations(*in_pts):
+            insert(in_bolt)
         # 4 swept curved swan-neck intake runners + velocity-stack collars + injector bosses
         for cx in CYL_X_MM:
             with BuildLine():
@@ -248,10 +265,10 @@ def build_intake_and_fuel() -> tuple[Shape, Shape, Shape]:
         # Flanged throttle body housing + velocity bellmouth + TPS sensor housing
         with Locations((176.0, tby, tbz)):
             Box(8.0, 86.0, 86.0)
-        for dy in (-32.0, 32.0):
-            for dz in (-32.0, 32.0):
-                with Locations((181.5, tby + dy, tbz + dz)):
-                    Cylinder(4.0, 5.0, rotation=(0, 90, 0))
+        tb_bolt = make_hex_flange_bolt("x", 1.0, 3.6, 3.2, 4.8, 1.2)
+        tb_pts = [(179.9, tby + dy, tbz + dz) for dy in (-32.0, 32.0) for dz in (-32.0, 32.0)]
+        with Locations(*tb_pts):
+            insert(tb_bolt)
         with Locations((tbx, tby, tbz)):
             Cylinder(31.5, 56.0, rotation=(0, 90, 0))
         with Locations((tbx + 28.0, tby, tbz)):
@@ -319,10 +336,10 @@ def build_exhaust_header() -> Shape:
     with BuildPart() as exhaust_asm:
         with Locations((0, 267.0, -93.3)):
             Box(368.0, 44.0, 10.0)
-        for bx in (-172.0, -96.0, 0.0, 96.0, 172.0):
-            for by in (250.0, 284.0):
-                with Locations((bx, by, -99.5)):
-                    Cylinder(4.0, 4.0)
+        ex_bolt = make_hex_flange_bolt("z", -1.0, 3.6, 3.2, 4.8, 1.2)
+        ex_pts = [(bx, by, -98.2) for bx in (-172.0, -120.0, -72.0, -24.0, 24.0, 72.0, 120.0, 172.0) for by in (250.0, 284.0)]
+        with Locations(*ex_pts):
+            insert(ex_bolt)
         for pts in tube_splines:
             with BuildLine():
                 sp = Spline(*pts)
@@ -339,11 +356,11 @@ def build_exhaust_header() -> Shape:
                     Circle(26.0)
             loft()
         exhaust_asm.part += collector.part
-        # V-band clamp flange, tailpipe stub, and angled O2 lambda sensor bung + body
+        # V-band clamp flange, collector outlet stub (ends x=-196.0 for turbo mating), and O2 lambda sensor
         with Locations((-185.0, 74.0, -188.0)):
             Cylinder(31.0, 8.0, rotation=(0, 90, 0))
-        with Locations((-205.0, 74.0, -188.0)):
-            Cylinder(26.0, 38.0, rotation=(0, 90, 0))
+        with Locations((-192.5, 74.0, -188.0)):
+            Cylinder(26.0, 7.0, rotation=(0, 90, 0))
         with Locations((-134.0, 106.0, -196.0)):
             Cylinder(9.5, 22.0, rotation=(105, 0, 0))
         with Locations((-134.0, 121.0, -200.0)):
@@ -351,8 +368,8 @@ def build_exhaust_header() -> Shape:
     return exhaust_asm.part
 
 
-def build_timing_and_accessories() -> tuple[Shape, Shape, Shape]:
-    """Build TimingDrive (smooth-wrap belt + tensioner/idlers), IgnitionCoils, and Accessories."""
+def build_timing_and_accessories() -> tuple[Shape, Shape, Shape, Shape]:
+    """Build TimingDrive, IgnitionCoils, Accessories (w/ coolant rail + dipstick tube), and OilDipstick."""
     # Timing belt wraps crank sprocket (r=27.5), exhaust cam (r=49.0), intake cam (r=49.0)
     timing_belt = make_ribbed_belt_loop(
         [(0.0, 0.0, 27.5), (CAM_Y_MM, -CAM_Z_MM, 49.0), (CAM_Y_MM, CAM_Z_MM, 49.0)],
@@ -433,7 +450,56 @@ def build_timing_and_accessories() -> tuple[Shape, Shape, Shape]:
         with Locations((28.0, 24.0, 204.0)):
             Cylinder(29.0, 6.0)
 
-    return timing_solid, coils.part, acc_belt + accessories.part
+        # Stainless coolant crossover rail (+Z cylinder head jacket, y=228, z=104) -> water pump
+        with Locations((8.5, 228.0, 104.0)):
+            Cylinder(6.5, 408.0, rotation=(0, 90, 0))
+        for cx in CYL_X_MM:
+            with Locations((cx, 228.0, 96.5)):
+                Cylinder(5.8, 14.0)
+        with Locations((-195.5, 228.0, 104.0)):
+            Cylinder(9.0, 12.0, rotation=(0, 90, 0))
+        with Locations((212.0, 228.0, 104.0)):
+            Cylinder(9.5, 16.0, rotation=(90, 0, 0))
+        with BuildLine():
+            cool_sp = Spline(
+                (212.0, 228.0, 104.0),
+                (212.0, 168.0, 92.0),
+                (211.0, 114.0, 62.0),
+                (209.0, 92.0, 24.0),
+            )
+        with BuildSketch(Plane(cool_sp.position_at(0), z_dir=cool_sp.tangent_at(0))):
+            Circle(5.5)
+        sweep()
+        with Locations((209.0, 92.0, 18.0)):
+            Cylinder(5.5, 14.0)
+
+        # Steel oil dipstick guide tube rising between Cyl 3 & 4 (+Z skirt -> y=272)
+        with Locations((108.0, 26.0, 108.5)):
+            Cylinder(5.2, 4.0)
+        with BuildLine():
+            dip_sp = Spline(
+                (108.0, 26.0, 110.5),
+                (112.0, 110.0, 122.0),
+                (112.0, 215.0, 126.0),
+                (112.0, 272.0, 124.0),
+            )
+        with BuildSketch(Plane(dip_sp.position_at(0), z_dir=dip_sp.tangent_at(0))):
+            Circle(4.0)
+        sweep()
+        with Locations((112.0, 268.0, 124.0)):
+            Cylinder(5.6, 8.0, rotation=(90, 0, 0))
+
+    # Yellow-handle oil dipstick pull-ring (0.5 mm above guide tube top)
+    with BuildPart() as dipstick_handle:
+        with Locations((112.0, 276.5, 124.0)):
+            Cylinder(5.8, 8.0, rotation=(90, 0, 0))
+        with Locations((112.0, 284.0, 124.0)):
+            Box(6.0, 10.0, 3.6)
+        with Locations((112.0, 298.0, 124.0)):
+            Cylinder(12.5, 4.5)
+            Cylinder(7.6, 8.0, mode=Mode.SUBTRACT)
+
+    return timing_solid, coils.part, acc_belt + accessories.part, dipstick_handle.part
 
 
 def build_and_export() -> dict:
@@ -445,7 +511,8 @@ def build_and_export() -> dict:
     block, oil_pan, head, valve_cover = build_block_and_head()
     intake_man, tb_plate, fuel_sys = build_intake_and_fuel()
     exhaust_man = build_exhaust_header()
-    timing_drive, ignition_coils, accessories = build_timing_and_accessories()
+    timing_drive, ignition_coils, accessories, oil_dipstick = build_timing_and_accessories()
+    turbo_turb, turbo_comp, turbo_wg, turbo_oil, turbo_wheel = build_turbocharger()
 
     nodes: list[NodeSpec] = [
         NodeSpec("Crankshaft", crank_parts, (216, 222, 232, 255), 0.94, 0.18, (0, 0, 0), 0.42),
@@ -458,11 +525,17 @@ def build_and_export() -> dict:
         NodeSpec("CylinderHead", [head], (158, 166, 178, 255), 0.82, 0.28, (0, 0, 0), 0.65),
         NodeSpec("ValveCover", [valve_cover], (218, 41, 28, 255), 0.52, 0.32, (0, 0, 0), 0.30),
         NodeSpec("IntakeManifold", [intake_man], (176, 184, 196, 255), 0.86, 0.24, (0, 0, 0), 0.11),
-        NodeSpec("ExhaustHeader", [exhaust_man], (188, 146, 112, 255), 0.90, 0.24, (0, 0, 0), 0.18),
+        NodeSpec("ExhaustHeader", [exhaust_man], (188, 146, 112, 255), 0.90, 0.24, (0, 0, 0), 0.11),
         NodeSpec("TimingDrive", [timing_drive], (42, 46, 54, 255), 0.55, 0.45, (0, 0, 0), 0.25),
         NodeSpec("FuelSystem", [fuel_sys], (218, 41, 28, 255), 0.78, 0.26, (0, 0, 0), 0.22),
         NodeSpec("IgnitionCoils", [ignition_coils], (38, 40, 46, 255), 0.42, 0.46, (0, 0, 0), 0.30),
-        NodeSpec("Accessories", [accessories], (110, 118, 130, 255), 0.76, 0.34, (0, 0, 0), 0.22),
+        NodeSpec("Accessories", [accessories], (148, 156, 168, 255), 0.82, 0.28, (0, 0, 0), 0.34),
+        NodeSpec("OilDipstick", [oil_dipstick], (246, 229, 0, 255), 0.15, 0.42, (0, 0, 0), 0.34, parent_name="Accessories"),
+        NodeSpec("TurboHousing", [turbo_turb], (116, 100, 92, 255), 0.86, 0.38, (0, 0, 0), 0.11),
+        NodeSpec("TurboCompressor", [turbo_comp], (214, 222, 232, 255), 0.95, 0.14, (0, 0, 0), 0.10, parent_name="TurboHousing"),
+        NodeSpec("TurboWastegate", [turbo_wg], (206, 174, 92, 255), 0.88, 0.26, (0, 0, 0), 0.11, parent_name="TurboHousing"),
+        NodeSpec("TurboOilFeed", [turbo_oil], (188, 196, 206, 255), 0.92, 0.22, (0, 0, 0), 0.18, parent_name="TurboHousing"),
+        NodeSpec("TurboWheel", [turbo_wheel], (210, 218, 228, 255), 0.95, 0.14, TURBO_PIVOT_MM, 0.14),
     ]
 
     v_in_base = build_single_valve_solid(True)
@@ -510,7 +583,7 @@ def build_and_export() -> dict:
                     0.92,
                     0.18,
                     in_pivot,
-                    0.62,
+                    0.35,
                 )
             )
             nodes.append(
@@ -521,7 +594,7 @@ def build_and_export() -> dict:
                     0.90,
                     0.22,
                     ex_pivot,
-                    0.62,
+                    0.35,
                 )
             )
 
@@ -543,6 +616,7 @@ def build_and_export() -> dict:
         "valveSeatZ_M": VALVE_SEAT_Z_MM * 0.001,
         "valveAngleRad": round(math.radians(VALVE_ANGLE_DEG), 6),
         "maxValveLiftM": 0.0095,
+        "turboPivotM": [round(v * 0.001, 6) for v in TURBO_PIVOT_MM],
         "glbBytes": stats["glbBytes"],
         "totalTriangles": stats["totalTriangles"],
         "nodeNames": [n.name for n in nodes],

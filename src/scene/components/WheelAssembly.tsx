@@ -1,24 +1,34 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import type { SimState } from '../../types/powertrain';
 import { STUDIO_PBR } from '../materials/pbrPalette';
+import { applyBrakeRotorGlow } from '../materials/materialTuning';
 import { TIRE_OUTER_R } from '../visualSpeed';
 
 interface WheelAssemblyProps {
   zPos: number;
   wheelAngleRef: React.MutableRefObject<number>;
+  simStateRef?: React.MutableRefObject<SimState>;
+  discTempC?: number;
 }
 
 const SPOKE_ANGLES = [0, 1, 2, 3, 4].map((i) => (i * Math.PI * 2) / 5);
 const DRILL_ANGLES = Array.from({ length: 10 }, (_, i) => (i * Math.PI * 2) / 10);
 
-export function WheelAssembly({ zPos, wheelAngleRef }: WheelAssemblyProps) {
+export function WheelAssembly({ zPos, wheelAngleRef, simStateRef, discTempC }: WheelAssemblyProps) {
   const wheelSpinRef = useRef<THREE.Group>(null);
+  const rotorMeshRef = useRef<THREE.Mesh>(null);
+  const rotorMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const sideSign = zPos >= 0 ? 1 : -1;
   const sideName = zPos >= 0 ? 'R' : 'L';
 
   useFrame(() => {
     if (wheelSpinRef.current) wheelSpinRef.current.rotation.z = -wheelAngleRef.current;
+    if (rotorMatRef.current && !rotorMeshRef.current?.userData.__wasHighlighted) {
+      const tempC = discTempC ?? simStateRef?.current.brakes.discTempC ?? 25;
+      applyBrakeRotorGlow(rotorMatRef.current, tempC);
+    }
   });
 
   return (
@@ -116,9 +126,9 @@ export function WheelAssembly({ zPos, wheelAngleRef }: WheelAssemblyProps) {
 
         {/* Two-Piece Cross-Drilled & Slotted Floating Brake Rotor */}
         <group name={`Rotor_${sideName}`} position={[0, 0, -sideSign * 0.085]}>
-          <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <mesh ref={rotorMeshRef} rotation={[Math.PI / 2, 0, 0]}>
             <cylinderGeometry args={[0.22, 0.22, 0.028, 30]} />
-            <meshStandardMaterial color="#b0b8c4" metalness={0.92} roughness={0.22} />
+            <meshStandardMaterial ref={rotorMatRef} color="#b0b8c4" metalness={0.92} roughness={0.22} />
           </mesh>
           <mesh rotation={[Math.PI / 2, 0, 0]}>
             <cylinderGeometry args={[0.115, 0.125, 0.036, 22]} />

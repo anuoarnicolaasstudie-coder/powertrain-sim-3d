@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import katex from 'katex';
 import { AIR_DENSITY_KGM3, GRAVITY_MS2, resolveVehicleParams } from '../physics/solver';
 import type { SimInputs, SimState, ThermalState, VehiclePreset } from '../types/powertrain';
+import { ChassisDynamicsMathCard } from './ChassisDynamicsMathCard';
 import { ThermodynamicsMathCard } from './ThermodynamicsMathCard';
 
 interface MathBreakdownPanelProps {
@@ -27,6 +28,7 @@ export function MathBreakdownPanel({ preset, inputs, simState, thermalState }: M
   const isStaticEquilibrium =
     simState.speedMs === 0 && Math.abs(simState.accelerationMs2) < 1e-6;
   const isEngineBraking = simState.engineBrakingTorqueNm > 0.1;
+  const isBraking = simState.brakes.totalBrakeForceN > 1;
 
   const symbols: Array<{ id: string; label: React.ReactNode; val: string; unit: string }> = [
     { id: 'N', label: 'N', val: simState.engineRpm.toFixed(0), unit: 'RPM' },
@@ -48,6 +50,7 @@ export function MathBreakdownPanel({ preset, inputs, simState, thermalState }: M
     simState.clutchSlipping ||
     simState.revLimited ||
     isEngineBraking ||
+    isBraking ||
     isStaticEquilibrium;
 
   return (
@@ -62,6 +65,11 @@ export function MathBreakdownPanel({ preset, inputs, simState, thermalState }: M
           {simState.clutchSlipping && (
             <span className="border border-[#f6e500] bg-[#f6e500]/10 px-2 py-1 font-mono text-[10px] font-semibold tracking-[1px] text-[#f6e500]">
               CLUTCH SLIP ({preset.idleRpm} RPM)
+            </span>
+          )}
+          {isBraking && (
+            <span className="border border-[#f13a2c] bg-[#f13a2c]/15 px-2 py-1 font-mono text-[10px] font-semibold tracking-[1px] text-[#f13a2c]">
+              BRAKING ({(simState.brakes.brakePedal * 100).toFixed(0)}%)
             </span>
           )}
           {isEngineBraking && (
@@ -105,7 +113,7 @@ export function MathBreakdownPanel({ preset, inputs, simState, thermalState }: M
       {/* Stage 1: Power Unit */}
       <div className="space-y-1 border border-[#303030] border-l-2 border-l-[#4c98b9] bg-[#262626] p-3">
         <div className="text-[11px] font-semibold uppercase tracking-[1.1px] text-[#4c98b9]">
-          1. Power Unit Speed & Mechanical Power
+          1. Power Unit Speed &amp; Mechanical Power
         </div>
         <KaTeXBlock
           tex={`\\omega_e = \\frac{2\\pi N}{60} = \\frac{2\\pi (${simState.engineRpm.toFixed(0)})}{60} = ${simState.engineOmegaRadS.toFixed(2)}\\;\\text{rad/s}`}
@@ -118,7 +126,7 @@ export function MathBreakdownPanel({ preset, inputs, simState, thermalState }: M
       {/* Stage 2: Rotational Inertia, Driveline & Traction Limit */}
       <div className="space-y-1 border border-[#303030] border-l-2 border-l-[#03904a] bg-[#262626] p-3">
         <div className="text-[11px] font-semibold uppercase tracking-[1.1px] text-[#03904a]">
-          2. Equivalent Mass, Driveline & Tire Traction Limit
+          2. Equivalent Mass, Driveline &amp; Traction Limit
         </div>
         <KaTeXBlock
           tex={`m_{\\text{eq}} = m + \\frac{I_w + I_e i_{\\text{tot}}^2 \\eta_t}{r_w^2} = ${simState.equivalentMassKg.toFixed(1)}\\;\\text{kg}`}
@@ -131,7 +139,7 @@ export function MathBreakdownPanel({ preset, inputs, simState, thermalState }: M
       {/* Stage 3: Resistive Forces & RK4 Acceleration */}
       <div className="space-y-1 border border-[#303030] border-l-2 border-l-[#da291c] bg-[#262626] p-3">
         <div className="text-[11px] font-semibold uppercase tracking-[1.1px] text-[#da291c]">
-          3. Resistive Forces & Longitudinal Acceleration
+          3. Resistive Forces &amp; Longitudinal Acceleration
         </div>
         <KaTeXBlock
           tex={`F_{\\text{roll}} = ${f.rollingResistanceN.toFixed(0)}\\;\\text{N},\\; F_{\\text{drag}} = ${f.aeroDragN.toFixed(0)}\\;\\text{N}`}
@@ -150,6 +158,8 @@ export function MathBreakdownPanel({ preset, inputs, simState, thermalState }: M
         simState={simState}
         thermalState={thermalState}
       />
+
+      <ChassisDynamicsMathCard preset={preset} inputs={inputs} simState={simState} />
     </div>
   );
 }

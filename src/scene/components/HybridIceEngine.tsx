@@ -11,9 +11,16 @@ import {
   type ModelSlotId,
 } from '../assets/modelRegistry';
 import { useHybridGltf } from '../assets/useHybridGltf';
-import { applyExhaustHeatTint, prepareLoadedSceneMaterials } from '../materials/materialTuning';
+import {
+  applyExhaustHeatTint,
+  applyTurboHeatGlow,
+  prepareLoadedSceneMaterials,
+} from '../materials/materialTuning';
 import { IceEngineMesh } from './IceEngineMesh';
-import { dampIceExplodedCovers, updateFourStrokeGlow } from './ice/iceCombustionFx';
+import {
+  dampIceExplodedCovers,
+  updateIceSliderCrankAndValves,
+} from './ice/iceCombustionFx';
 
 interface HybridIceEngineProps {
   simStateRef: React.MutableRefObject<SimState>;
@@ -21,6 +28,7 @@ interface HybridIceEngineProps {
   paused: boolean;
   cutaway: boolean;
   exploded?: boolean;
+  hasTurbo?: boolean;
   targetX: number;
   throttle: number;
   coreTempC?: number;
@@ -29,33 +37,13 @@ interface HybridIceEngineProps {
   onReport?: (slot: ModelSlotId, report: HybridModelValidation | null) => void;
 }
 
-const CYLINDER_PHASES = [0, Math.PI, Math.PI, 0];
-const FIRING_OFFSETS = [0, 3 * Math.PI, Math.PI, 2 * Math.PI];
-
-function applyValveLift(
-  node: THREE.Object3D | undefined,
-  lift: number,
-  cosVA: number,
-  sinVA: number,
-  zDir: number,
-  fallbackY: number,
-  fallbackZ: number,
-): void {
-  if (!node) return;
-  if (node.userData.__baseY === undefined) {
-    node.userData.__baseY = node.position.y || fallbackY;
-    node.userData.__baseZ = node.position.z || zDir * fallbackZ;
-  }
-  node.position.y = (node.userData.__baseY as number) - lift * cosVA;
-  node.position.z = (node.userData.__baseZ as number) - zDir * lift * sinVA;
-}
-
 export function HybridIceEngine({
   simStateRef,
   timeScale,
   paused,
   cutaway,
   exploded = false,
+  hasTurbo = false,
   targetX,
   throttle,
   coreTempC,
@@ -68,9 +56,11 @@ export function HybridIceEngine({
   const url = asset?.url ?? `${import.meta.env.BASE_URL}${MODEL_SLOTS.ice.defaultPath}`;
   const loaded = useHybridGltf('ice', url, onReport, isCustom);
   const crankPhaseRef = useRef(0);
+  const turboPhaseRef = useRef(0);
   const estTempRef = useRef(92);
   const gasMatRefs = useRef<(THREE.MeshStandardMaterial | null)[]>([]);
   const headerMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
+  const turboMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
 
   const m = cadMeta.ice;
   const rootScale = isCustom ? (asset?.scale ?? 1) : m.displayScale;
@@ -79,6 +69,10 @@ export function HybridIceEngine({
     if (!loaded) return;
     prepareLoadedSceneMaterials(loaded.scene);
     const exMats: THREE.MeshStandardMaterial[] = [];
+    const tbMats: THREE.MeshStandardMaterial[] = [];
+
+    if (loaded.nodes.TurboHousing) loaded.nodes.TurboHousing.visible = hasTurbo;
+    if (loaded.nodes.TurboWheel) loaded.nodes.TurboWheel.visible = hasTurbo;
 
     loaded.scene.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
@@ -90,6 +84,13 @@ export function HybridIceEngine({
         mats.forEach((mat) => {
           if ((mat as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
             exMats.push(mat as THREE.MeshStandardMaterial);
+          }
+        });
+      }
+      if (lower.includes('turbohousing')) {
+        mats.forEach((mat) => {
+          if ((mat as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
+            tbMats.push(mat as THREE.MeshStandardMaterial);
           }
         });
       }
@@ -111,7 +112,8 @@ export function HybridIceEngine({
     });
 
     headerMatsRef.current = exMats;
-  }, [loaded, cutaway]);
+    turboMatsRef.current = tbMats;
+  }, [loaded, cutaway, hasTurbo]);
 
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
@@ -129,7 +131,6 @@ export function HybridIceEngine({
 
     crankPhaseRef.current = (crankPhaseRef.current + engineVis * dt) % (Math.PI * 400);
     const theta = crankPhaseRef.current;
-    const cycle720 = theta % (Math.PI * 4);
     const firingActive = s.engineTorqueNm > 5;
     const loadNorm = Math.min(1, Math.max(0, s.engineTorqueNm / Math.max(1, peakTorqueNm)));
     const targetTemp =
@@ -139,59 +140,38 @@ export function HybridIceEngine({
     estTempRef.current = THREE.MathUtils.damp(estTempRef.current, targetTemp, 1.2, dt);
 
     headerMatsRef.current.forEach((mat) => applyExhaustHeatTint(mat, estTempRef.current, loadNorm));
-
-    const crank = loaded.nodes.Crankshaft;
-    if (crank) crank.rotation.x = theta;
-    const flywheel = loaded.nodes.Flywheel;
-    if (flywheel && flywheel.parent !== crank) flywheel.rotation.x = theta;
-    const inCam = loaded.nodes.IntakeCam;
-    if (inCam) inCam.rotation.x = theta * 0.5;
-    const exCam = loaded.nodes.ExhaustCam;
-    if (exCam) exCam.rotation.x = theta * 0.5;
-    const tb = loaded.nodes.ThrottlePlate;
-    if (tb) tb.rotation.y = -(0.12 + throttle * 1.38);
-
-    const crankR = isCustom ? 0.14 : m.crankRadiusM;
-    const rodL = isCustom ? 0.38 : m.rodLengthM;
-    const cosVA = Math.cos(m.valveAngleRad);
-    const sinVA = Math.sin(m.valveAngleRad);
-
-    for (let i = 0; i < 4; i += 1) {
-      const phi = theta + CYLINDER_PHASES[i];
-      const pinY = crankR * Math.cos(phi);
-      const pinZ = crankR * Math.sin(phi);
-      const pistonY = pinY + Math.sqrt(Math.max(1e-5, rodL * rodL - pinZ * pinZ));
-
-      const piston = loaded.nodes[`Piston_${i + 1}`];
-      if (piston) piston.position.y = pistonY;
-
-      const rod = loaded.nodes[`ConRod_${i + 1}`];
-      if (rod) {
-        rod.position.y = (pinY + pistonY) * 0.5;
-        rod.position.z = pinZ * 0.5;
-        rod.rotation.x = -Math.atan2(pinZ, pistonY - pinY);
+    const showTurbo = hasTurbo || s.turbo.enabled;
+    if (loaded.nodes.TurboHousing) loaded.nodes.TurboHousing.visible = showTurbo;
+    if (loaded.nodes.TurboWheel) {
+      loaded.nodes.TurboWheel.visible = showTurbo;
+      if (showTurbo && !paused) {
+        const turboVis = Math.min(48, s.turbo.turboOmegaRadS * 0.004 * timeScale);
+        turboPhaseRef.current = (turboPhaseRef.current + turboVis * dt) % (Math.PI * 400);
+        loaded.nodes.TurboWheel.rotation.x = turboPhaseRef.current;
       }
-
-      const sinceFire = (cycle720 - FIRING_OFFSETS[i] + Math.PI * 4) % (Math.PI * 4);
-      const inLift =
-        sinceFire >= Math.PI * 2 && sinceFire <= Math.PI * 3
-          ? m.maxValveLiftM * Math.sin(sinceFire - Math.PI * 2)
-          : 0;
-      const exLift =
-        sinceFire >= Math.PI && sinceFire <= Math.PI * 2
-          ? m.maxValveLiftM * Math.sin(sinceFire - Math.PI)
-          : 0;
-
-      // Support both 8-pair legacy nodes (Valve_In_1..4) and 16 individual nodes (Valve_I1..I8)
-      applyValveLift(loaded.nodes[`Valve_In_${i + 1}`], inLift, cosVA, sinVA, 1, m.valveSeatY_M, m.valveSeatZ_M);
-      applyValveLift(loaded.nodes[`Valve_I${i * 2 + 1}`], inLift, cosVA, sinVA, 1, m.valveSeatY_M, m.valveSeatZ_M);
-      applyValveLift(loaded.nodes[`Valve_I${i * 2 + 2}`], inLift, cosVA, sinVA, 1, m.valveSeatY_M, m.valveSeatZ_M);
-      applyValveLift(loaded.nodes[`Valve_Ex_${i + 1}`], exLift, cosVA, sinVA, -1, m.valveSeatY_M, m.valveSeatZ_M);
-      applyValveLift(loaded.nodes[`Valve_E${i * 2 + 1}`], exLift, cosVA, sinVA, -1, m.valveSeatY_M, m.valveSeatZ_M);
-      applyValveLift(loaded.nodes[`Valve_E${i * 2 + 2}`], exLift, cosVA, sinVA, -1, m.valveSeatY_M, m.valveSeatZ_M);
-
-      updateFourStrokeGlow(gasMatRefs.current[i], sinceFire, firingActive, loadNorm);
     }
+    if (showTurbo) {
+      turboMatsRef.current.forEach((mat) =>
+        applyTurboHeatGlow(mat, s.turbo.turboRpm, s.turbo.boostPressurePa, estTempRef.current),
+      );
+    }
+
+    updateIceSliderCrankAndValves(
+      loaded.nodes,
+      gasMatRefs.current,
+      theta,
+      throttle,
+      firingActive,
+      loadNorm,
+      {
+        crankRadiusM: isCustom ? 0.14 : m.crankRadiusM,
+        rodLengthM: isCustom ? 0.38 : m.rodLengthM,
+        valveAngleRad: m.valveAngleRad,
+        maxValveLiftM: m.maxValveLiftM,
+        valveSeatY_M: m.valveSeatY_M,
+        valveSeatZ_M: m.valveSeatZ_M,
+      },
+    );
   });
 
   if (!loaded || (loaded.validation && !loaded.validation.valid)) {
@@ -212,6 +192,12 @@ export function HybridIceEngine({
   return (
     <group ref={rootRef} position={[targetX, POWERTRAIN_Y + (asset?.offsetY ?? 0), 0]}>
       <primitive object={loaded.scene} scale={rootScale} />
+      {cutaway && (
+        <>
+          <pointLight position={[0, 0.05, 0]} color="#f59e0b" intensity={0.9} distance={1.25} decay={2} />
+          <pointLight position={[0, 0.38, 0]} color="#dc2626" intensity={0.7} distance={1.2} decay={2} />
+        </>
+      )}
       {!isCustom && (
         <group scale={rootScale}>
           {m.cylX_M.map((cx, idx) => (

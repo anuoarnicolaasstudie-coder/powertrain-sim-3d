@@ -10,12 +10,14 @@ import { ProceduralDrivelineCore } from './ProceduralDrivelineCore';
 
 interface DrivelineMeshProps {
   simStateRef: React.MutableRefObject<SimState>;
+  wheelAngleRef?: React.MutableRefObject<number>;
   mode: PowertrainMode;
   timeScale: number;
   paused: boolean;
   cutaway: boolean;
   exploded: boolean;
   gearRatio: number;
+  discTempC?: number;
   gearboxAsset?: CustomAssetEntry;
   wheelAsset?: CustomAssetEntry;
   onAssetReport?: (slot: ModelSlotId, report: HybridModelValidation | null) => void;
@@ -23,17 +25,20 @@ interface DrivelineMeshProps {
 
 export function DrivelineMesh({
   simStateRef,
+  wheelAngleRef: externalWheelAngleRef,
   mode,
   timeScale,
   paused,
   cutaway,
   exploded,
   gearRatio,
+  discTempC,
   gearboxAsset,
   wheelAsset,
   onAssetReport,
 }: DrivelineMeshProps) {
-  const wheelAngleRef = useRef(0);
+  const internalWheelAngleRef = useRef(0);
+  const wheelAngleRef = externalWheelAngleRef ?? internalWheelAngleRef;
   const axleGroupRef = useRef<THREE.Group>(null);
   const halfShaftGroupRef = useRef<THREE.Group>(null);
 
@@ -126,7 +131,13 @@ export function DrivelineMesh({
           </mesh>
         </group>
 
-        <HybridWheelPair wheelAngleRef={wheelAngleRef} asset={wheelAsset} onReport={onAssetReport} />
+        <HybridWheelPair
+          simStateRef={simStateRef}
+          wheelAngleRef={wheelAngleRef}
+          discTempC={discTempC}
+          asset={wheelAsset}
+          onReport={onAssetReport}
+        />
 
         <group ref={fTractGroupRef} position={[0.35, 0.72, 0]}>
           <mesh ref={fTractShaftRef} rotation={[0, 0, -Math.PI / 2]}>

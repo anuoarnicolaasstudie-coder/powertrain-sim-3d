@@ -86,13 +86,13 @@
       "targetRatio": 0.82
     }
   ],
-  "glbBytes": 1113776,
-  "totalTriangles": 62618,
+  "glbBytes": 1420308,
+  "totalTriangles": 79650,
   "solidCount": 31,
   "nodes": {
     "GearboxHousing": {
-      "triangles": 5210,
-      "volumeMm3": 10403816.56,
+      "triangles": 17786,
+      "volumeMm3": 11194674.46,
       "pivotM": [
         0.0,
         0.0,
@@ -352,8 +352,8 @@
       ]
     },
     "DiffRingCarrier": {
-      "triangles": 5794,
-      "volumeMm3": 495560.62,
+      "triangles": 10250,
+      "volumeMm3": 774080.65,
       "pivotM": [
         -1.15,
         0.0,

@@ -3,12 +3,14 @@ from __future__ import annotations
 
 import math
 from build123d import (
+    Align,
     Axis,
     Box,
     BuildLine,
     BuildPart,
     BuildSketch,
     Circle,
+    Cone,
     Cylinder,
     Helix,
     Locations,
@@ -20,6 +22,7 @@ from build123d import (
     Shape,
     Spline,
     extrude,
+    loft,
     make_face,
     sweep,
 )
@@ -40,7 +43,34 @@ CAM_Z_MM = 56.0
 FLYWHEEL_X_MM = -227.0
 TIMING_X_MM = 223.0
 BALANCER_X_MM = 250.0
+TURBO_Y_MM = 84.0
+TURBO_Z_MM = -286.0
+TURBO_PIVOT_MM = (-152.0, TURBO_Y_MM, TURBO_Z_MM)
 DISPLAY_SCALE = 2.65
+
+
+def make_hex_flange_bolt(
+    axis: str = "y",
+    sign: float = 1.0,
+    head_r: float = 3.8,
+    head_h: float = 3.4,
+    washer_r: float = 5.0,
+    washer_h: float = 1.2,
+) -> Shape:
+    """Create a hex-head flange bolt protruding from z=0 along the requested signed axis."""
+    with BuildPart() as b:
+        Cylinder(washer_r, washer_h, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        with BuildSketch(Plane.XY.offset(washer_h)):
+            RegularPolygon(head_r, 6)
+        extrude(amount=head_h)
+    part = b.part
+    if axis == "y":
+        return part.rotate(Axis.X, -90.0 if sign > 0 else 90.0)
+    if axis == "x":
+        return part.rotate(Axis.Y, 90.0 if sign > 0 else -90.0)
+    if sign < 0:
+        return part.rotate(Axis.X, 180.0)
+    return part
 
 
 def make_spur_gear_solid(
@@ -363,3 +393,223 @@ def build_single_valve_solid(is_intake: bool) -> Shape:
         with Locations((0, 84.5, 0)):
             Cylinder(12.6, 7.5, rotation=(90, 0, 0))
     return v.part.rotate(Axis.X, ang)
+
+
+def build_turbocharger() -> tuple[Shape, Shape, Shape, Shape, Shape]:
+    """Build B-Rep Turbocharger (turbine, compressor+CHRA, wastegate, oil feed, TurboWheel)."""
+    ty = TURBO_Y_MM
+    tz = TURBO_Z_MM
+    turb_x = -184.0
+    comp_x = -130.0
+    chra_x = TURBO_PIVOT_MM[0]  # -152.0
+
+    # 1. Cast turbine volute snail + collector S-bend up-pipe + downpipe stub (TurboHousing parent)
+    with BuildPart() as turb:
+        with BuildPart() as t_volute:
+            for i in range(9):
+                t = i / 8.0
+                ang = math.radians(140.0 + 275.0 * t)
+                rc = 24.0 + 18.0 * t
+                rt = 9.0 + 13.5 * t
+                cy = ty + rc * math.cos(ang)
+                cz = tz + rc * math.sin(ang)
+                pl = Plane(origin=(turb_x, cy, cz), x_dir=(1, 0, 0), z_dir=(0, -math.sin(ang), math.cos(ang)))
+                with BuildSketch(pl):
+                    Circle(rt)
+            loft(ruled=False)
+        turb.part += t_volute.part
+
+        # Central turbine shroud & CHRA mating flange (strictly x <= -161.5)
+        with Locations((turb_x, ty, tz)):
+            Cylinder(29.0, 26.0, rotation=(0, 90, 0))
+        with Locations((-164.0, ty, tz)):
+            Cylinder(31.0, 5.0, rotation=(0, 90, 0))
+
+        # Turbine inlet S-bend from ExhaustHeader V-band (-196.5, 74, -188) to volute mouth (-184, 108.1, tz+34.4)
+        with Locations((-199.5, 74.0, -188.0)):
+            Cylinder(30.5, 6.0, rotation=(0, 90, 0))
+        with Locations((-204.5, 74.0, -188.0)):
+            Cylinder(22.5, 16.0, rotation=(0, 90, 0))
+        with BuildLine():
+            in_sp = Spline(
+                (-210.0, 74.0, -188.0),
+                (-222.0, 76.0, -206.0),
+                (-212.0, 92.0, tz + 42.0),
+                (turb_x, 108.1, tz + 34.4),
+            )
+        with BuildSketch(Plane(in_sp.position_at(0), z_dir=in_sp.tangent_at(0))):
+            Circle(22.5)
+        sweep()
+
+        # Downpipe stub exiting -X from turbine (-197 .. -254) + V-band flanges
+        with Locations((-199.0, ty, tz)):
+            Cylinder(30.0, 5.0, rotation=(0, 90, 0))
+        with BuildLine():
+            dp_sp = Spline((-197.0, ty, tz), (-224.0, ty - 8.0, tz), (-254.0, ty - 32.0, tz))
+        with BuildSketch(Plane(dp_sp.position_at(0), z_dir=dp_sp.tangent_at(0))):
+            Circle(24.5)
+        sweep()
+        with Locations((-254.0, ty - 32.0, tz)):
+            Cylinder(29.5, 5.0, rotation=(0, 48, 0))
+
+        # Wastegate swing-valve pivot boss on turbine top-outboard (ends at y=142.5)
+        with Locations((turb_x, 136.0, tz - 12.0)):
+            Cylinder(6.5, 10.0, rotation=(0, 90, 0))
+
+        # Hollow turbine bore (clears r=21.2 wheel) & downpipe core & shaft bore
+        with Locations((turb_x, ty, tz)):
+            Cylinder(24.5, 30.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+        with Locations((turb_x + 4.0, ty, tz)):
+            Cylinder(6.2, 38.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+        with BuildLine():
+            dp_cut = Spline((-196.0, ty, tz), (-224.0, ty - 8.0, tz), (-257.0, ty - 34.5, tz))
+        with BuildSketch(Plane(dp_cut.position_at(0), z_dir=dp_cut.tangent_at(0))):
+            Circle(20.5)
+        sweep(mode=Mode.SUBTRACT)
+
+    # 2. Polished aluminum CHRA + compressor snail + bellmouth + lower charge elbow (x >= -161.0)
+    with BuildPart() as comp:
+        # CHRA center bearing housing (x = -161.0 .. -143.0)
+        with Locations((chra_x, ty, tz)):
+            Cylinder(23.0, 18.0, rotation=(0, 90, 0))
+            Cylinder(26.5, 5.0, rotation=(0, 90, 0))
+        with Locations((chra_x, ty + 24.5, tz)):
+            Cylinder(7.5, 10.0, rotation=(90, 0, 0))
+        with Locations((chra_x, ty - 24.0, tz)):
+            Box(18.0, 6.0, 16.0)
+        with Locations((chra_x, ty - 31.0, tz)):
+            Cylinder(7.0, 12.0, rotation=(90, 0, 0))
+
+        # Compressor volute snail at x = -130.0 (sweeps -60..+195 deg to bottom-outboard discharge)
+        with BuildPart() as c_volute:
+            for i in range(9):
+                t = i / 8.0
+                ang = math.radians(-60.0 + 255.0 * t)
+                rc = 25.0 + 17.5 * t
+                rt = 9.0 + 10.5 * t
+                cy = ty + rc * math.cos(ang)
+                cz = tz + rc * math.sin(ang)
+                pl = Plane(origin=(comp_x, cy, cz), x_dir=(1, 0, 0), z_dir=(0, -math.sin(ang), math.cos(ang)))
+                with BuildSketch(pl):
+                    Circle(rt)
+            loft(ruled=False)
+        comp.part += c_volute.part
+
+        # Compressor backplate, shroud & flared +X intake bellmouth
+        with Locations((-138.5, ty, tz)):
+            Cylinder(33.5, 11.0, rotation=(0, 90, 0))
+        with Locations((-123.0, ty, tz)):
+            Cylinder(29.5, 16.0, rotation=(0, 90, 0))
+        with Locations((-114.5, ty, tz)):
+            Cylinder(34.0, 4.5, rotation=(0, 90, 0))
+        # Wastegate bracket mounting boss on top of compressor housing (top at y=129.0)
+        with Locations((comp_x, 124.0, tz - 12.0)):
+            Box(18.0, 10.0, 14.0)
+
+        # Lower compressor charge elbow sweeping forward toward front intercooler
+        with BuildLine():
+            ch_sp = Spline(
+                (comp_x, 42.9, tz - 11.0),
+                (-108.0, 28.0, tz - 30.0),
+                (-66.0, 22.0, tz - 32.0),
+                (-30.0, 24.0, tz - 26.0),
+            )
+        with BuildSketch(Plane(ch_sp.position_at(0), z_dir=ch_sp.tangent_at(0))):
+            Circle(18.5)
+        sweep()
+        with Locations((-32.0, 24.0, tz - 26.0)):
+            Cylinder(21.5, 5.0, rotation=(0, 90, 0))
+
+        # Hollow compressor inlet bore (clears r=22.0 impeller), shaft bore, & charge outlet core
+        with Locations((-125.0, ty, tz)):
+            Cylinder(25.2, 32.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+        with Locations((-140.0, ty, tz)):
+            Cylinder(6.2, 46.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+        with Locations((-35.0, 24.0, tz - 26.0)):
+            Cylinder(15.2, 22.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+
+    # 3. Pneumatic wastegate diaphragm canister + stamped bracket + threaded rod/clevis + arm
+    with BuildPart() as wg:
+        # Stamped L-bracket from y=129.5 (0.5mm above comp boss) to canister (-116, 158, tz-12)
+        with Locations((comp_x, 143.5, tz - 12.0)):
+            Box(16.0, 28.0, 4.0)
+        with Locations((-123.0, 157.0, tz - 12.0)):
+            Box(22.0, 4.0, 18.0)
+        # Diaphragm canister (crimped seam + spring dome + rear cup + vacuum barb)
+        with Locations((-116.0, 158.0, tz - 12.0)):
+            Cylinder(20.5, 3.8, rotation=(0, 90, 0))
+        with Locations((-108.0, 158.0, tz - 12.0)):
+            Cylinder(18.0, 14.0, rotation=(0, 90, 0))
+        with Locations((-123.0, 158.0, tz - 12.0)):
+            Cylinder(18.0, 12.0, rotation=(0, 90, 0))
+        with Locations((-97.0, 158.0, tz - 12.0)):
+            Cylinder(3.0, 9.0, rotation=(0, 90, 0))
+        # Straight threaded actuator rod + hex turnbuckle nut + U-clevis & pin
+        with Locations((-156.0, 158.0, tz - 12.0)):
+            Cylinder(2.5, 56.0, rotation=(0, 90, 0))
+        with BuildSketch(Plane(origin=(-156.0, 158.0, tz - 12.0), z_dir=(1, 0, 0))):
+            RegularPolygon(4.5, 6)
+        extrude(amount=4.5, both=True)
+        with Locations((turb_x, 158.0, tz - 12.0)):
+            Box(10.0, 9.0, 10.0)
+            Box(8.0, 11.0, 4.2, mode=Mode.SUBTRACT)
+            Cylinder(2.0, 12.0)
+        # Wastegate crank arm down to 0.5mm above turbine boss (y=143.0..158.0)
+        with Locations((turb_x, 150.5, tz - 12.0)):
+            Box(3.6, 15.0, 8.0)
+
+    # 4. Braided stainless oil feed line from block (-72, 24, -108.5) to CHRA (-152, 116.5, tz)
+    with BuildPart() as oil_feed:
+        with BuildLine():
+            oil_sp = Spline(
+                (-72.0, 24.0, -108.5),
+                (-112.0, 20.0, -162.0),
+                (chra_x, 24.0, tz + 48.0),
+                (chra_x, 68.0, tz - 40.0),
+                (chra_x, 122.0, tz - 18.0),
+                (chra_x, 116.5, tz),
+            )
+        with BuildSketch(Plane(oil_sp.position_at(0), z_dir=oil_sp.tangent_at(0))):
+            Circle(3.0)
+        sweep()
+        with BuildSketch(Plane(origin=(-72.0, 24.0, -109.5), z_dir=(0, 0, -1))):
+            RegularPolygon(5.5, 6)
+        extrude(amount=3.0, both=True)
+        with BuildSketch(Plane(origin=(chra_x, 116.5, tz), z_dir=(0, 1, 0))):
+            RegularPolygon(5.5, 6)
+        extrude(amount=2.5, both=True)
+
+    # 5. TurboWheel: central shaft + 9-blade turbine wheel + 12-blade compressor impeller
+    with BuildPart() as wheel:
+        with Locations((-156.0, ty, tz)):
+            Cylinder(4.6, 68.0, rotation=(0, 90, 0))
+        with BuildSketch(Plane(origin=(-119.5, ty, tz), z_dir=(1, 0, 0))):
+            RegularPolygon(5.2, 6)
+        extrude(amount=2.5, both=True)
+
+        # Turbine hub & 9 angled Inconel blades (strictly inside r=24.5 bore)
+        with Locations((turb_x, ty, tz)):
+            Cone(14.5, 5.0, 15.0, rotation=(0, -90, 0))
+        for i in range(9):
+            ang = i * (2.0 * math.pi / 9.0)
+            by = ty + 12.5 * math.cos(ang)
+            bz = tz + 12.5 * math.sin(ang)
+            with Locations((turb_x - 1.0, by, bz)):
+                Box(11.0, 12.5, 1.2, rotation=(math.degrees(ang), 26.0, 0))
+
+        # Compressor hub & 6 main + 6 splitter blades (strictly inside r=25.2 bore)
+        with Locations((comp_x, ty, tz)):
+            Cone(16.5, 5.0, 16.0, rotation=(0, 90, 0))
+        for i in range(6):
+            ang = i * (math.pi / 3.0)
+            by = ty + 13.0 * math.cos(ang)
+            bz = tz + 13.0 * math.sin(ang)
+            with Locations((comp_x + 1.0, by, bz)):
+                Box(12.0, 13.0, 1.2, rotation=(math.degrees(ang), -30.0, 0))
+            ang_s = ang + math.pi / 6.0
+            sy = ty + 13.2 * math.cos(ang_s)
+            sz = tz + 13.2 * math.sin(ang_s)
+            with Locations((comp_x - 2.0, sy, sz)):
+                Box(8.0, 11.5, 1.1, rotation=(math.degrees(ang_s), -30.0, 0))
+
+    return turb.part, comp.part, wg.part, oil_feed.part, wheel.part

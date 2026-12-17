@@ -25,13 +25,51 @@ from build123d import (
     Plane,
     Polyline,
     Rectangle,
+    RegularPolygon,
     Shape,
+    Sphere,
     extrude,
     loft,
     make_face,
 )
 
 from export_utils import NodeSpec, export_assembly_step_and_glb
+
+
+def add_hex_flange_bolt(
+    pos: tuple[float, float, float],
+    axis: str,
+    direction: float,
+    washer_r: float = 6.5,
+    washer_h: float = 1.6,
+    head_r: float = 5.0,
+    head_h: float = 4.6,
+) -> None:
+    """Add a fused washer + 6-sided hex bolt head protruding along axis * direction inside active BuildPart."""
+    px, py, pz = pos
+    d = 1.0 if direction >= 0 else -1.0
+    embed = 1.0
+    if axis == "X":
+        rot = (0, 90, 0)
+        z_dir = (d, 0, 0)
+        w_center = (px + d * (washer_h - embed) * 0.5, py, pz)
+        h_origin = (px + d * washer_h, py, pz)
+    elif axis == "Y":
+        rot = (90, 0, 0)
+        z_dir = (0, d, 0)
+        w_center = (px, py + d * (washer_h - embed) * 0.5, pz)
+        h_origin = (px, py + d * washer_h, pz)
+    else:
+        rot = (0, 0, 0)
+        z_dir = (0, 0, d)
+        w_center = (px, py, pz + d * (washer_h - embed) * 0.5)
+        h_origin = (px, py, pz + d * washer_h)
+
+    with Locations(w_center):
+        Cylinder(washer_r, washer_h + embed, rotation=rot)
+    with BuildSketch(Plane(origin=h_origin, z_dir=z_dir)) as sk:
+        RegularPolygon(head_r, 6)
+    extrude(sk.sketch, amount=head_h)
 
 # Scale & assembly alignment:
 # At DISPLAY_SCALE = 2.0, local CAD mm * 0.002 = scene meters.
@@ -245,11 +283,84 @@ def build_gearbox_housing() -> Shape:
         with Locations((-40.0, -110.0, 122.0)):
             Cylinder(13.0, 14.0)
 
-        # Bellhousing perimeter bolt lugs
-        for idx in range(8):
-            ang = idx * (2.0 * math.pi / 8.0)
-            with Locations((320.0, 194.0 * math.cos(ang), 194.0 * math.sin(ang))):
-                Cylinder(11.0, 16.0, rotation=(0, 90, 0))
+        # Bellhousing perimeter bolt lugs (12) + rear-facing hex flange bolts (clear +328 mm mating face)
+        for idx in range(12):
+            ang = idx * (2.0 * math.pi / 12.0)
+            by = 194.0 * math.cos(ang)
+            bz = 194.0 * math.sin(ang)
+            with Locations((320.0, by, bz)):
+                Cylinder(10.5, 16.0, rotation=(0, 90, 0))
+            add_hex_flange_bolt(
+                (312.5, by, bz),
+                "X",
+                -1.0,
+                washer_r=7.5,
+                washer_h=1.6,
+                head_r=5.8,
+                head_h=5.2,
+            )
+
+        # Front & rear split-case perimeter flanges + hex bolts
+        with Locations((216.0, -58.0, 0)):
+            Box(10.0, 356.0, 244.0)
+        with Locations((-164.0, -58.0, 0)):
+            Box(10.0, 356.0, 244.0)
+        for fy in (-210.0, -110.0, -10.0, 90.0):
+            for fz in (-115.0, 115.0):
+                add_hex_flange_bolt((221.0, fy, fz), "X", 1.0, washer_r=5.5, washer_h=1.4, head_r=4.2, head_h=4.4)
+                add_hex_flange_bolt((-169.0, fy, fz), "X", -1.0, washer_r=5.5, washer_h=1.4, head_r=4.2, head_h=4.4)
+        for fz in (-75.0, 0.0, 75.0):
+            add_hex_flange_bolt((221.0, -228.0, fz), "X", 1.0, washer_r=5.5, washer_h=1.4, head_r=4.2, head_h=4.4)
+            add_hex_flange_bolt((-169.0, -228.0, fz), "X", -1.0, washer_r=5.5, washer_h=1.4, head_r=4.2, head_h=4.4)
+
+        # Bottom split-seam bolt lugs & hex bolts along Z=0 parting plane
+        for bx in (-144.0, -96.0, -32.0, 32.0, 96.0, 156.0):
+            with Locations((bx, -230.0, 0)):
+                Box(22.0, 12.0, 24.0)
+            for sz_dir in (-1.0, 1.0):
+                add_hex_flange_bolt((bx, -230.0, 12.0 * sz_dir), "Z", sz_dir, washer_r=5.0, washer_h=1.2, head_r=3.9, head_h=4.0)
+
+        # Top shift-tower cover perimeter hex bolts
+        for bx in (-125.0, -45.0, 45.0, 125.0):
+            for fz in (-52.0, 52.0):
+                add_hex_flange_bolt((bx, 154.0, fz), "Y", 1.0, washer_r=4.8, washer_h=1.2, head_r=3.8, head_h=3.8)
+
+        # Alfa TCT style hydraulic shift-actuator manifold, spherical accumulator & 4-solenoid valve rack (+Z side)
+        with Locations((78.0, 18.0, 128.0)):
+            Box(148.0, 74.0, 32.0)
+        for mx in (14.0, 78.0, 142.0):
+            for my in (-11.0, 47.0):
+                add_hex_flange_bolt((mx, my, 144.0), "Z", 1.0, washer_r=4.5, washer_h=1.2, head_r=3.5, head_h=3.6)
+        # Twin hydraulic shift-piston actuator barrels under manifold
+        with Locations((52.0, -10.0, 142.0)):
+            Cylinder(8.0, 92.0, rotation=(0, 90, 0))
+        with Locations((52.0, -24.0, 130.0)):
+            Cylinder(8.5, 92.0, rotation=(0, 90, 0))
+        # Spherical hydraulic pressure accumulator on cast bracket & hex neck
+        with Locations((118.0, 52.0, 146.0)):
+            Box(32.0, 16.0, 32.0)
+        with Locations((118.0, 68.0, 158.0)):
+            Cylinder(13.0, 30.0, rotation=(90, 0, 0))
+        with BuildSketch(Plane(origin=(118.0, 58.0, 158.0), z_dir=(0, 1, 0))) as acc_hex:
+            RegularPolygon(17.0, 6)
+        extrude(acc_hex.sketch, amount=6.0)
+        with Locations((118.0, 104.0, 158.0)):
+            Sphere(33.0)
+        with Locations((118.0, 137.0, 158.0)):
+            Cylinder(7.5, 8.0, rotation=(90, 0, 0))
+        add_hex_flange_bolt((118.0, 141.0, 158.0), "Y", 1.0, washer_r=5.2, washer_h=1.2, head_r=4.0, head_h=4.0)
+        # 4-Solenoid proportional valve rack + clamp bar
+        for sx in (18.0, 42.0, 66.0, 90.0):
+            with Locations((sx, 16.0, 147.0)):
+                Cylinder(10.0, 10.0)
+            with Locations((sx, 16.0, 160.0)):
+                Cylinder(8.6, 28.0)
+            with Locations((sx, 27.0, 165.0)):
+                Box(11.0, 12.0, 12.0)
+        with Locations((54.0, 16.0, 175.0)):
+            Box(88.0, 8.0, 5.0)
+        for cx in (14.0, 94.0):
+            add_hex_flange_bolt((cx, 16.0, 177.5), "Z", 1.0, washer_r=3.8, washer_h=1.0, head_r=3.0, head_h=3.0)
 
         # 3. Rear tailshaft extension housing (x = -168..-262 mm)
         with Locations((-215.0, 0, 0)):
@@ -635,10 +746,47 @@ def build_diff_ring_carrier() -> Shape:
         for sy in (-40.0, 40.0):
             with Locations((DIFF_X_MM, sy, -7.0)):
                 Box(46.0, 14.0, 68.0)
-        # Side axle hub stubs
+        # Side axle hub stubs + radial web connecting +Z hub to ring-gear backing flange
+        with Locations((DIFF_X_MM, 0, 34.0)):
+            Cylinder(47.5, 6.0)
         for sz in (-58.0, 44.0):
             with Locations((DIFF_X_MM, 0, sz)):
                 Cylinder(25.0, 24.0)
+        for sz_sign in (-1.0, 1.0):
+            # Stub shaft (R=20.4 clears DiffHousing R=22.0 bore cleanly) from carrier hub out to Z=+-140
+            stub_start = 44.0 if sz_sign > 0 else -58.0
+            stub_end = sz_sign * 140.0
+            stub_mid = 0.5 * (stub_start + stub_end)
+            stub_len = abs(stub_end - stub_start)
+            with Locations((DIFF_X_MM, 0, stub_mid)):
+                Cylinder(20.4, stub_len)
+            # Outer bearing/seal shoulder collar outside DiffHousing snout (Z=+-126..+-140)
+            with Locations((DIFF_X_MM, 0, sz_sign * 133.0)):
+                Cylinder(26.0, 14.0)
+            # Machined 6-bolt CV/tripod flange disc (Z=+-140..+-151) with 6 radial scallops
+            flange_z = sz_sign * 145.5
+            with Locations((DIFF_X_MM, 0, flange_z)):
+                Cylinder(48.0, 11.0)
+            for k in range(6):
+                sa = (k + 0.5) * (2.0 * math.pi / 6.0)
+                with Locations((DIFF_X_MM + 50.0 * math.cos(sa), 50.0 * math.sin(sa), flange_z)):
+                    Cylinder(13.5, 14.0, mode=Mode.SUBTRACT)
+            # Outer CV grease-cap recess & pilot register + 6 hex flange CV bolts
+            with Locations((DIFF_X_MM, 0, sz_sign * 149.8)):
+                Cylinder(24.0, 3.6, mode=Mode.SUBTRACT)
+            with Locations((DIFF_X_MM, 0, sz_sign * 148.6)):
+                Cylinder(11.0, 4.4)
+            for k in range(6):
+                ba = k * (2.0 * math.pi / 6.0)
+                add_hex_flange_bolt(
+                    (DIFF_X_MM + 37.5 * math.cos(ba), 37.5 * math.sin(ba), sz_sign * 151.0),
+                    "Z",
+                    sz_sign,
+                    washer_r=4.6,
+                    washer_h=1.2,
+                    head_r=3.6,
+                    head_h=4.0,
+                )
 
         # Internal bevel side gears (at Z = +/- 22 mm)
         for sz in (-22.0, 22.0):
@@ -651,9 +799,12 @@ def build_diff_ring_carrier() -> Shape:
             with Locations((DIFF_X_MM, sy, 0)):
                 Cone(14.0, 9.0, 9.0, rotation=(90 if sy > 0 else -90, 0, 0))
 
-        # Axle shaft bore through carrier
+        # Axle shaft bore through carrier + hollow stub shafts up to outer CV grease caps
         with Locations((DIFF_X_MM, 0, 0)):
             Cylinder(16.0, 150.0, mode=Mode.SUBTRACT)
+        for sz_sign in (-1.0, 1.0):
+            with Locations((DIFF_X_MM, 0, sz_sign * 108.0)):
+                Cylinder(13.5, 74.0, mode=Mode.SUBTRACT)
 
     return carrier.part + ring_teeth
 

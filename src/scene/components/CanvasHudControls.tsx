@@ -1,35 +1,64 @@
+import { useRef } from 'react';
+import { useToolbarRoving } from '../../hooks/useToolbarRoving';
 import type { PowertrainMode } from '../../types/powertrain';
 import { CAMERA_PRESET_LABELS, type CameraPresetId } from './CameraRig';
 
+export type ChassisViewMode = 'off' | 'xray' | 'solid';
+
 interface CanvasHudControlsProps {
   mode: PowertrainMode;
+  hasTurbo: boolean;
   activeCam: CameraPresetId;
   cutaway: boolean;
   exploded: boolean;
+  chassisMode: ChassisViewMode;
   onSelectCamera: (id: CameraPresetId) => void;
   onToggleCutaway: () => void;
   onToggleExploded: () => void;
+  onChangeChassisMode: (next: ChassisViewMode) => void;
 }
+
+const CHASSIS_MODES: ReadonlyArray<[ChassisViewMode, string]> = [
+  ['off', 'Off'],
+  ['xray', 'X-Ray'],
+  ['solid', 'Solid'],
+];
+
+const FOCUS_RING =
+  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f6e500] focus-visible:outline-offset-[-2px]';
 
 export function CanvasHudControls({
   mode,
+  hasTurbo,
   activeCam,
   cutaway,
   exploded,
+  chassisMode,
   onSelectCamera,
   onToggleCutaway,
   onToggleExploded,
+  onChangeChassisMode,
 }: CanvasHudControlsProps) {
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  useToolbarRoving(toolbarRef);
+  const visibleCameras = CAMERA_PRESET_LABELS.filter(([id]) => id !== 'turbo' || (mode === 'ICE' && hasTurbo));
+
   return (
     <>
-      <div className="pointer-events-auto absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center gap-1.5 sm:top-4 sm:left-4 sm:gap-2">
-        <div className="inline-flex items-center border border-[#303030] bg-[#181818]/90 backdrop-blur-sm">
-          {CAMERA_PRESET_LABELS.map(([id, label]) => (
+      <div
+        ref={toolbarRef}
+        role="toolbar"
+        aria-label="3D Viewport Camera and View Modes"
+        className="pointer-events-auto absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center gap-1.5 sm:top-3.5 sm:left-3.5 sm:right-3.5"
+      >
+        <div className="inline-flex items-center border border-[#303030] bg-[#181818]/92 backdrop-blur-sm">
+          {visibleCameras.map(([id, label]) => (
             <button
               key={id}
               type="button"
+              aria-pressed={activeCam === id}
               onClick={() => onSelectCamera(id)}
-              className={`border-r border-[#303030] px-2 py-1 text-[10px] font-semibold uppercase tracking-[1px] transition last:border-r-0 sm:px-3 sm:py-1.5 sm:text-[11px] sm:tracking-[1.1px] ${
+              className={`border-r border-[#303030] px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.9px] transition last:border-r-0 sm:px-2.5 sm:py-1.5 ${FOCUS_RING} ${
                 activeCam === id
                   ? 'bg-[#da291c] text-white'
                   : 'text-[#969696] hover:bg-[#262626] hover:text-white'
@@ -40,31 +69,57 @@ export function CanvasHudControls({
           ))}
         </div>
 
-        <button
-          type="button"
-          onClick={onToggleCutaway}
-          aria-pressed={cutaway}
-          className={`border px-2 py-1 text-[10px] font-semibold uppercase tracking-[1px] backdrop-blur-sm transition sm:px-3 sm:py-1.5 sm:text-[11px] sm:tracking-[1.1px] ${
-            cutaway
-              ? 'border-white bg-[#262626]/95 text-white'
-              : 'border-[#303030] bg-[#181818]/90 text-[#969696] hover:border-[#3d3d3d] hover:text-white'
-          }`}
-        >
-          Cutaway
-        </button>
+        <div className="inline-flex items-center border border-[#303030] bg-[#181818]/92 backdrop-blur-sm">
+          <button
+            type="button"
+            onClick={onToggleCutaway}
+            aria-pressed={cutaway}
+            className={`border-r border-[#303030] px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.9px] transition sm:px-2.5 sm:py-1.5 ${FOCUS_RING} ${
+              cutaway ? 'bg-[#262626] text-white' : 'text-[#969696] hover:bg-[#202020] hover:text-white'
+            }`}
+          >
+            Cutaway
+          </button>
+          <button
+            type="button"
+            onClick={onToggleExploded}
+            aria-pressed={exploded}
+            className={`px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.9px] transition sm:px-2.5 sm:py-1.5 ${FOCUS_RING} ${
+              exploded ? 'bg-[#262626] text-[#f6e500]' : 'text-[#969696] hover:bg-[#202020] hover:text-white'
+            }`}
+          >
+            Exploded
+          </button>
+        </div>
 
-        <button
-          type="button"
-          onClick={onToggleExploded}
-          aria-pressed={exploded}
-          className={`border px-2 py-1 text-[10px] font-semibold uppercase tracking-[1px] backdrop-blur-sm transition sm:px-3 sm:py-1.5 sm:text-[11px] sm:tracking-[1.1px] ${
-            exploded
-              ? 'border-[#f6e500] bg-[#262626]/95 text-[#f6e500]'
-              : 'border-[#303030] bg-[#181818]/90 text-[#969696] hover:border-[#3d3d3d] hover:text-white'
-          }`}
+        <div
+          role="group"
+          aria-label="Chassis Rig Overlay Mode"
+          className="inline-flex items-center border border-[#303030] bg-[#181818]/92 backdrop-blur-sm"
         >
-          Exploded
-        </button>
+          <span className="border-r border-[#303030] px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.9px] text-[#8f8f8f] sm:py-1.5">
+            Chassis
+          </span>
+          {CHASSIS_MODES.map(([m, label]) => (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={chassisMode === m}
+              onClick={() => onChangeChassisMode(m)}
+              className={`border-r border-[#303030] px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.9px] transition last:border-r-0 sm:py-1.5 ${FOCUS_RING} ${
+                chassisMode === m
+                  ? m === 'off'
+                    ? 'bg-[#262626] text-white'
+                    : m === 'xray'
+                      ? 'bg-[#4c98b9] text-white'
+                      : 'bg-[#da291c] text-white'
+                  : 'text-[#969696] hover:bg-[#262626] hover:text-white'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="pointer-events-none absolute right-3 bottom-3 hidden border border-[#303030] bg-[#181818]/90 px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[1px] text-[#03904a] sm:block sm:right-4 sm:bottom-4">

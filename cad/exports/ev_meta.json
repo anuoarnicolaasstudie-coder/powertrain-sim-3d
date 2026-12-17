@@ -4,13 +4,13 @@
   "rotorOdMm": 155.0,
   "poleCount": 8,
   "slotCount": 36,
-  "glbBytes": 972700,
-  "totalTriangles": 53576,
-  "solidCount": 118,
+  "glbBytes": 1501948,
+  "totalTriangles": 83036,
+  "solidCount": 122,
   "nodes": {
     "EvMotor": {
-      "triangles": 8638,
-      "volumeMm3": 10223579.48,
+      "triangles": 13764,
+      "volumeMm3": 10332999.36,
       "pivotM": [
         0.0,
         0.0,
@@ -36,8 +36,8 @@
       ]
     },
     "Rotor": {
-      "triangles": 10528,
-      "volumeMm3": 4684017.27,
+      "triangles": 26682,
+      "volumeMm3": 4584143.02,
       "pivotM": [
         0.0,
         0.0,
@@ -54,8 +54,8 @@
       ]
     },
     "InverterCover": {
-      "triangles": 484,
-      "volumeMm3": 1136456.39,
+      "triangles": 5448,
+      "volumeMm3": 1207353.14,
       "pivotM": [
         0.0,
         0.0,
@@ -72,8 +72,8 @@
       ]
     },
     "InverterColdplate": {
-      "triangles": 3988,
-      "volumeMm3": 290896.75,
+      "triangles": 5772,
+      "volumeMm3": 294277.02,
       "pivotM": [
         0.0,
         0.0,
@@ -108,8 +108,8 @@
       ]
     },
     "HvCables": {
-      "triangles": 9630,
-      "volumeMm3": 124243.87,
+      "triangles": 11062,
+      "volumeMm3": 127729.72,
       "pivotM": [
         0.0,
         0.0,

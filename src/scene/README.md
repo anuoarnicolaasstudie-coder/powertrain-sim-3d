@@ -12,9 +12,11 @@
 
 | Assembly | Node Names | Driven DOF |
 | --- | --- | --- |
-| ICE Power Unit | `Crankshaft`, `Flywheel`, `IntakeCam`, `ExhaustCam`, `ThrottlePlate`, `FuelSystem`, `IgnitionCoils`, `TimingDrive`, `Accessories` | `Crankshaft`/`Flywheel` `rotation.x = +theta`, `Cams` `+0.5*theta`, `ThrottlePlate` `rotation.y` |
+| ICE Power Unit | `Crankshaft`, `Flywheel`, `IntakeCam`, `ExhaustCam`, `ThrottlePlate`, `FuelSystem`, `IgnitionCoils`, `TimingDrive`, `Accessories`, `OilDipstick` | `Crankshaft`/`Flywheel` `rotation.x = +theta`, `Cams` `+0.5*theta`, `ThrottlePlate` `rotation.y` |
+| ICE Turbocharger | `TurboHousing` (`TurboCompressor`, `TurboWastegate`, `TurboOilFeed`), `TurboWheel` | Toggled ON when `boostMaxPa > 0`; `TurboWheel` `rotation.x` synced to `turboRpm` + turbine heat glow |
 | ICE Pistons & Valves | `Piston_1..4`, `ConRod_1..4`, `Valve_I1..I8` / `Valve_In_1..4`, `Valve_E1..E8` / `Valve_Ex_1..4` | Slider-crank `y`, `-atan2(pinZ, pistonY-pinY)`, `±18°` valve lift |
-| ICE Housing (Cutaway) | `Block`, `OilPan`, `CylinderHead`, `ValveCover`, `IntakeManifold`, `ExhaustHeader` | Cutaway opacity on `Block`/`Head`/`Cover`/`OilPan`; thermal heat tint on `ExhaustHeader` |
+| ICE Housing (Cutaway) | `Block`, `OilPan`, `CylinderHead`, `ValveCover`, `IntakeManifold`, `ExhaustHeader` | Cutaway opacity on `Block`/`Head`/`Cover`/`OilPan`; thermal heat tint on `ExhaustHeader` + internal cutaway lights |
 | EV Power Unit | `EvMotor`, `InverterCover`, `StatorCore`, `CopperHairpins`, `InverterInternals`, `HvCables`, `Rotor`, `RotorMagnets` | Cutaway on `EvMotor`/`InverterCover`; `Rotor` `rotation.x = +rotorPhase` + stator air-gap flux FX |
 | Gearbox & Diff | `GearboxHousing`, `InputShaft`, `CounterShaft`, `OutputShaft`, `MainGear_1..6`, `CounterGear_1..6`, `Synchro_12/34/56`, `ShiftFork_12/34/56`, `Driveshaft`, `DiffHousing`, `DiffPinion`, `DiffRingCarrier` | Exact shaft/gear ratios, axial synchro/fork slide on G1–G6, active gear torque highlight |
-| Wheels & Brakes | `Wheel_L`/`R` (child `Wheel_*_Tire`, `Rotor_*`), `Caliper_L`/`R`, `Upright_L`/`R` | `Wheel_*` spins `-wheelAngle` on Z; `Caliper_*` & `Upright_*` stationary |
+| Wheels & Brakes | `Wheel_L`/`R` (child `Wheel_*_Tire`, `Rotor_*`), `Caliper_L`/`R`, `Upright_L`/`R` | `Wheel_*` spins `-wheelAngle` on Z; cherry-red brake rotor glow above `250 °C` |
+| Rolling Chassis Rig | `ChassisSubframe`, `ChassisMonocoque`, `RearSusp_L/R`, `Coilover_L/R` (`*_Spring`), `IceCoolingExhaust`, `EvBatteryPack`, `FrontAxleSteering` | `OFF \| X-RAY \| SOLID` modes (Fresnel ghost carbon vs 2x2 twill carbon), live `pitchRad` & `rearCompM` coilover travel |

@@ -1,4 +1,4 @@
-export type ModelSlotId = 'ice' | 'ev' | 'gearbox' | 'wheel';
+export type ModelSlotId = 'ice' | 'ev' | 'gearbox' | 'wheel' | 'chassis';
 
 export interface ModelSlotConfig {
   id: ModelSlotId;
@@ -72,6 +72,23 @@ export const MODEL_SLOTS: Record<ModelSlotId, ModelSlotConfig> = {
     requiredNodes: ['Wheel_L', 'Wheel_R', 'Caliper_L', 'Caliper_R'],
     description: 'Rotating wheels/rotors and stationary brake calipers (SI meters).',
   },
+  chassis: {
+    id: 'chassis',
+    label: 'Rolling Chassis Rig',
+    defaultPath: 'models/chassis-rig.glb',
+    requiredNodes: [
+      'ChassisSubframe',
+      'ChassisMonocoque',
+      'RearSusp_L',
+      'RearSusp_R',
+      'Coilover_L',
+      'Coilover_R',
+      'IceCoolingExhaust',
+      'EvBatteryPack',
+      'FrontAxleSteering',
+    ],
+    description: 'Spaceframe, carbon monocoque, double-wishbones, coilovers, cooling/exhaust & EV pack.',
+  },
 };
 
 export const MODEL_SLOT_LIST: ModelSlotConfig[] = [
@@ -79,4 +96,5 @@ export const MODEL_SLOT_LIST: ModelSlotConfig[] = [
   MODEL_SLOTS.ev,
   MODEL_SLOTS.gearbox,
   MODEL_SLOTS.wheel,
+  MODEL_SLOTS.chassis,
 ];

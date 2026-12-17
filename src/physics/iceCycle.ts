@@ -69,40 +69,12 @@ export function computeSliderCrank(
   };
 }
 
-function normalizedPressureShape(theta720Rad: number, rc: number, throttle: number): number {
-  const th = ((theta720Rad % (4 * Math.PI)) + 4 * Math.PI) % (4 * Math.PI);
-  const r = 0.043;
-  const l = 0.144;
-  const s = r * (1 - Math.cos(th)) + l * (1 - Math.sqrt(Math.max(1e-4, 1 - (r / l) ** 2 * Math.sin(th) ** 2)));
-  const volRatio = 1 + (rc - 1) * (s / (2 * r));
-  const intakeP = ATM_PRESSURE_PA * (0.38 + 0.60 * throttle);
-
-  // Combustion TDC at 360 deg (2*pi)
-  if (th < Math.PI) {
-    // Intake stroke (0 -> pi): mild pumping vacuum
-    return intakeP;
-  }
-  if (th < 2 * Math.PI) {
-    // Compression stroke (pi -> 2*pi): polytropic rise from BDC to TDC
-    const pBdc = intakeP * Math.pow(rc / volRatio, GAMMA_COMP);
-    const phiCombStart = (345 * Math.PI) / 180;
-    if (th <= phiCombStart) return pBdc;
-    const burnFrac = 1 - Math.exp(-5 * ((th - phiCombStart) / ((45 * Math.PI) / 180)) ** 3);
-    return pBdc + burnFrac * 0.25; // marker scaled below
-  }
-  if (th < 3 * Math.PI) {
-    // Power stroke (2*pi -> 3*pi)
-    const expScale = Math.pow(1 / volRatio, GAMMA_EXP);
-    return intakeP + (1 - Math.exp(-5 * ((th - (345 * Math.PI) / 180) / ((45 * Math.PI) / 180)) ** 3)) * expScale;
-  }
-  return ATM_PRESSURE_PA * 1.05;
-}
-
 export function computeIceCycleTelemetry(
   preset: VehiclePreset,
   engineRpm: number,
   brakeTorqueNm: number,
   throttle: number,
+  boostPressurePa?: number,
 ): IceCycleTelemetry {
   const g = resolveIceGeometry(preset);
   const area = 0.25 * Math.PI * g.boreM * g.boreM;
@@ -132,7 +104,9 @@ export function computeIceCycleTelemetry(
   const primaryShakePeakN = g.cylinders === 4 ? 0 : g.reciprocatingMassKg * r * omegaRadS * omegaRadS;
   const secondaryShakePeakN = g.cylinders * g.reciprocatingMassKg * r * omegaRadS * omegaRadS * lambda;
 
-  const peakBase = ATM_PRESSURE_PA * Math.pow(g.compressionRatio, GAMMA_COMP) * (0.45 + 0.55 * throttle);
+  const liveBoostPa = Math.max(0, boostPressurePa ?? (g.boostMaxPa ?? 0) * Math.max(0, Math.min(1, throttle)));
+  const intakeBoostedPa = ATM_PRESSURE_PA * (0.45 + 0.55 * throttle) + 0.55 * liveBoostPa;
+  const peakBase = intakeBoostedPa * Math.pow(g.compressionRatio, GAMMA_COMP);
   const peakCylinderPressurePa = Math.max(ATM_PRESSURE_PA, peakBase + Math.max(0, imepPa) * 3.4);
 
   return {
@@ -157,9 +131,10 @@ export function sampleIceCycleTraces(
   brakeTorqueNm: number,
   throttle: number,
   numPoints = 72,
+  boostPressurePa?: number,
 ): IceCycleTracePoint[] {
   const g = resolveIceGeometry(preset);
-  const telem = computeIceCycleTelemetry(preset, engineRpm, brakeTorqueNm, throttle);
+  const telem = computeIceCycleTelemetry(preset, engineRpm, brakeTorqueNm, throttle, boostPressurePa);
   const area = 0.25 * Math.PI * g.boreM * g.boreM;
   const cylDispM3 = area * g.strokeM;
   const vClM3 = cylDispM3 / (g.compressionRatio - 1);
@@ -168,7 +143,8 @@ export function sampleIceCycleTraces(
   const phaseOffsets = [0, 3 * Math.PI, Math.PI, 2 * Math.PI];
 
   // Calibrate Wiebe combustion boost scale so closed P-V work matches imepPa * V_d_cyl
-  const intakeP = ATM_PRESSURE_PA * (0.4 + 0.58 * throttle);
+  const liveBoostPa = Math.max(0, boostPressurePa ?? (g.boostMaxPa ?? 0) * Math.max(0, Math.min(1, throttle)));
+  const intakeP = ATM_PRESSURE_PA * (0.4 + 0.58 * throttle) + 0.25 * liveBoostPa;
   const tdcBurnStart = (346 * Math.PI) / 180;
   const burnDur = (42 * Math.PI) / 180;
   const rawPressure = (th: number, boost: number): number => {
@@ -210,7 +186,6 @@ export function sampleIceCycleTraces(
   }
   const crankAnglesDeg = Array.from(degSet).sort((a, b) => a - b);
 
-  void normalizedPressureShape;
   const rows: IceCycleTracePoint[] = [];
   for (const deg of crankAnglesDeg) {
     const th = (deg * Math.PI) / 180;

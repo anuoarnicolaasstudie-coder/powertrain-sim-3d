@@ -29,7 +29,8 @@
     "conRodLengthM": 0.144,
     "compressionRatio": 9.8,
     "reciprocatingMassKg": 0.50,
-    "firingOrder": [1, 3, 4, 2]
+    "firingOrder": [1, 3, 4, 2],
+    "boostMaxPa": 140000
   },
   "torqueCurve": [
     { "rpm": 900, "torqueNm": 145 },
