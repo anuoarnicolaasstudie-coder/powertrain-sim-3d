@@ -123,7 +123,7 @@ export function CanvasHudControls({
       </div>
 
       <div className="pointer-events-none absolute right-3 bottom-3 hidden border border-[#303030] bg-[#181818]/90 px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[1px] text-[#03904a] sm:block sm:right-4 sm:bottom-4">
-        B-REP CAD · STEP / GLB · CLICK PART TO INSPECT
+        B-REP CAD · STEP / GLB · CLICK PART TO INSPECT · {__APP_VERSION__}
       </div>
       <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-3.5 border border-[#303030] bg-[#181818]/90 px-3 py-2 text-[11px] leading-normal text-[#969696] backdrop-blur-sm sm:bottom-4 sm:left-4">
         <span className="flex items-center gap-1.5">
