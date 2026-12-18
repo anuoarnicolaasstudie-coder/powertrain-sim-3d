@@ -21,8 +21,6 @@ ROOT = Path(r"C:\Users\anuoa\.gemini\antigravity\scratch\powertrain-sim-3d")
 if str(ROOT / "cad") not in sys.path:
     sys.path.insert(0, str(ROOT / "cad"))
 
-import numpy as np
-import trimesh
 from build123d import (
     Axis,
     Box,
@@ -51,9 +49,8 @@ from build123d import (
 
 from export_utils import (
     NodeSpec,
-    compute_volume_mm3,
+    audit_nodes_in_memory,
     export_assembly_step_and_glb,
-    tessellate_shapes_to_trimesh,
 )
 
 DISPLAY_SCALE = 1.0
@@ -249,12 +246,20 @@ def build_chassis_subframe() -> list[Shape]:
         for sz in (-1.0, 1.0):
             with Locations((2550.0, 300.0, sz * 575.0)):
                 Box(46.0, 68.0, 34.0)
-        # Front axle crossmember (X=+3180, Y=265..305 with end risers up to Y=335 into rails)
+        # Front axle crossmember (X=+3180, Y=265..305 with end risers up to Y=335 into rails) + upper tower strut bar
         with Locations((FRONT_AXLE_X, 285.0, 0.0)):
             Box(54.0, 40.0, 1180.0)
+        with Locations((FRONT_AXLE_X, 752.0, 0.0)):
+            Box(38.0, 22.0, 1180.0)
         for sz in (-1.0, 1.0):
             with Locations((FRONT_AXLE_X, 308.0, sz * 575.0)):
                 Box(54.0, 60.0, 34.0)
+        # Tandem brake master-cylinder & dual fluid reservoirs on left front firewall gusset
+        with Locations((1070.0, 468.0, -620.0)):
+            Cylinder(17.0, 92.0, rotation=(0, 90, 0))
+        for rx_m in (1052.0, 1088.0):
+            with Locations((rx_m, 495.0, -620.0)):
+                Cylinder(12.5, 24.0, rotation=(90, 0, 0))
         # Front crash beam + aerodynamic billet crush cans (X=+3475, Y=345, Z=-680..+680)
         with Locations((3482.0, 345.0, 0.0)):
             Box(46.0, 76.0, 1360.0)
@@ -266,30 +271,67 @@ def build_chassis_subframe() -> list[Shape]:
 
 
 def build_chassis_monocoque() -> list[Shape]:
-    """Sculpted carbon-fiber central floor pan, sill rockers & Daytona SP3 barchetta cockpit tub."""
+    """Sculpted carbon-fiber MonoCell tub: Venturi strakes, sidepod intakes, GT3 seats, steering wheel & roof scoop."""
+    # Standalone swept front windshield cowl arch clearing GearboxHousing top (Y=1090) at Y=1145..1200
+    with BuildPart() as cowl:
+        with BuildLine():
+            sp = Spline(
+                (940.0, 1138.0, -690.0),
+                (965.0, 1185.0, -340.0),
+                (980.0, 1200.0, 0.0),
+                (965.0, 1185.0, 340.0),
+                (940.0, 1138.0, 690.0),
+            )
+        with BuildSketch(Plane(sp.position_at(0), z_dir=sp.tangent_at(0))):
+            Rectangle(76.0, 46.0)
+        sweep()
+
+    # Standalone swept rear roll-hoop arch clearing DiffHousing (Y=928) at Y=1085..1160
+    with BuildPart() as roll_arch:
+        with BuildLine():
+            sp2 = Spline(
+                (-1120.0, 1085.0, -680.0),
+                (-1135.0, 1142.0, -340.0),
+                (-1140.0, 1160.0, 0.0),
+                (-1135.0, 1142.0, 340.0),
+                (-1120.0, 1085.0, 680.0),
+            )
+        with BuildSketch(Plane(sp2.position_at(0), z_dir=sp2.tangent_at(0))):
+            Rectangle(78.0, 48.0)
+        sweep()
+
     with BuildPart() as tub:
-        # 1. Central flat carbon sandwich floor pan (X=-1140..+970, Y=136..158, Z=-740..+740)
+        # 1. Central carbon sandwich floor pan + 4 underfloor Venturi diffuser strakes
         with Locations((-85.0, 147.0, 0.0)):
             Box(2110.0, 22.0, 1480.0)
+        for sz in (-1.0, 1.0):
+            for z_strake in (210.0, 470.0):
+                with Locations((-625.0, 124.0, sz * z_strake)):
+                    Box(990.0, 28.0, 10.0)
 
-        # 2. Sculpted side sill rockers (Z=+-670..+-780, X=-1150..+980, Y=158..510; clears TurboHousing X>=1020)
+        # 2. Sculpted side sill rockers w/ sidepod cooling intakes, splitter vanes & front aero bargeboards
         for sz in (-1.0, 1.0):
             with Locations((-85.0, 334.0, sz * 725.0)):
                 Box(2130.0, 352.0, 110.0)
-            # Upper aero shoulder flange bevel
+            # Sidepod radiator intake recess & dual carbon horizontal splitter vanes
+            with Locations((-450.0, 334.0, sz * 762.0)):
+                Box(860.0, 204.0, 48.0, mode=Mode.SUBTRACT)
+            for vy in (298.0, 370.0):
+                with Locations((-450.0, vy, sz * 756.0)):
+                    Box(840.0, 8.0, 42.0)
+            # Upper aero shoulder flange bevel & lower ground-effect side skirt lip + front bargeboard winglet
             with Locations((-85.0, 514.0, sz * 710.0)):
                 Box(2090.0, 26.0, 132.0)
-            # Lower ground-effect side skirt lip (Z=+-776 overlaps floor pan Z=+-740 & sill Z=+-670..+-780)
             with Locations((-80.0, 148.0, sz * 768.0)):
                 Box(2070.0, 18.0, 76.0)
+            with Locations((860.0, 274.0, sz * 782.0)):
+                Box(150.0, 240.0, 10.0)
 
-            # 3. Front A-pillar & cockpit cowl columns (X=+899..+981, Z=+-630..+-750, Y=158..1145)
+            # 3. Front A-pillar cowl columns & rear B-pillar roll-hoop flying buttresses
             with Locations((940.0, 650.0, sz * 690.0)):
                 Box(82.0, 986.0, 120.0)
-            # Rear B-pillar roll-hoop buttresses (X=-1160..-1080, Z=+-620..+-740, Y=158..1090)
             with Locations((-1120.0, 624.0, sz * 680.0)):
                 Box(82.0, 932.0, 120.0)
-            # Swept Daytona SP3 rear flying buttress rails (clears subframe struts & RearSusp A-arms!)
             insert(_tube_between(
                 (-1120.0, 1085.0, sz * 645.0),
                 (-1430.0, 965.0, sz * 580.0),
@@ -297,35 +339,59 @@ def build_chassis_monocoque() -> list[Shape]:
                 54.0,
             ))
 
-        # 4. Swept front windshield cowl arch cleanly clearing GearboxHousing top (Y=1090) at Y=1145..1195
-        with BuildPart() as cowl:
-            with BuildLine():
-                sp = Spline(
-                    (940.0, 1138.0, -690.0),
-                    (965.0, 1185.0, -340.0),
-                    (980.0, 1200.0, 0.0),
-                    (965.0, 1185.0, 340.0),
-                    (940.0, 1138.0, 690.0),
-                )
-            with BuildSketch(Plane(sp.position_at(0), z_dir=sp.tangent_at(0))):
-                Rectangle(76.0, 46.0)
-            sweep()
         insert(cowl.part)
-
-        # 5. Swept rear roll-hoop arch cleanly clearing DiffHousing (Y=928) at Y=1085..1155
-        with BuildPart() as roll_arch:
-            with BuildLine():
-                sp2 = Spline(
-                    (-1120.0, 1085.0, -680.0),
-                    (-1135.0, 1142.0, -340.0),
-                    (-1140.0, 1160.0, 0.0),
-                    (-1135.0, 1142.0, 340.0),
-                    (-1120.0, 1085.0, 680.0),
-                )
-            with BuildSketch(Plane(sp2.position_at(0), z_dir=sp2.tangent_at(0))):
-                Rectangle(78.0, 48.0)
-            sweep()
         insert(roll_arch.part)
+
+        # 4. Transverse carbon cockpit seat cross-bridge (Y=478..502 clears EvBatteryPack Y<=340 & Exhaust Y<=441)
+        with Locations((-750.0, 490.0, 0.0)):
+            Box(120.0, 24.0, 1380.0)
+
+        # 5. Twin GT3 anatomical carbon bucket seat shells (5-point harness slots + Halo headrest wings)
+        for sz in (-1.0, 1.0):
+            zc = sz * 420.0
+            with Locations((-685.0, 512.0, zc)):
+                Box(330.0, 24.0, 310.0, rotation=(0, 0, -9.0))
+            for bz_off in (-148.0, 148.0):
+                with Locations((-685.0, 544.0, zc + bz_off)):
+                    Box(310.0, 76.0, 20.0, rotation=(0, 0, -9.0))
+            with Locations((-885.0, 735.0, zc)):
+                Box(26.0, 470.0, 310.0, rotation=(0, 0, 16.0))
+            for hz_off in (-64.0, 64.0):
+                with Locations((-905.0, 845.0, zc + hz_off)):
+                    Box(48.0, 58.0, 44.0, rotation=(0, 0, 16.0), mode=Mode.SUBTRACT)
+            for bz_off in (-154.0, 154.0):
+                with Locations((-850.0, 735.0, zc + bz_off)):
+                    Box(105.0, 220.0, 18.0, rotation=(0, 0, 16.0))
+            for bz_off in (-118.0, 118.0):
+                with Locations((-925.0, 935.0, zc + bz_off)):
+                    Box(115.0, 96.0, 18.0)
+            insert(_tube_between(
+                (-945.0, 935.0, zc),
+                (-1125.0, 1105.0, zc),
+                120.0,
+                32.0,
+            ))
+
+        # 6. Driver carbon steering column & GT3 butterfly steering wheel (Z=-420 clears Gearbox Z>=-244)
+        insert(_tube_between(
+            (955.0, 1148.0, -420.0),
+            (645.0, 995.0, -420.0),
+            46.0,
+            46.0,
+        ))
+        with Locations((632.0, 988.0, -420.0)):
+            Box(22.0, 134.0, 268.0, rotation=(0, 0, -24.0))
+        for wy_off in (-56.0, 56.0):
+            with Locations((632.0, 988.0 + wy_off, -420.0)):
+                Box(36.0, 44.0, 156.0, rotation=(0, 0, -24.0), mode=Mode.SUBTRACT)
+
+        # 7. Central roof roll-hoop ram-air intake scoop & dorsal aero shark-fin
+        with Locations((-1215.0, 1192.0, 0.0)):
+            Box(210.0, 82.0, 142.0)
+        with Locations((-1115.0, 1200.0, 0.0)):
+            Box(46.0, 48.0, 108.0, mode=Mode.SUBTRACT)
+        with Locations((-1295.0, 1246.0, 0.0)):
+            Box(220.0, 68.0, 12.0)
 
     return [tub.part]
 
@@ -423,9 +489,18 @@ def build_rear_suspension_side(side_sign: float) -> tuple[Shape, Shape, Shape]:
             Cylinder(15.0, 26.0, rotation=(0, 90, 0))
         with Locations(Plane(origin=_pt_along(155.0), z_dir=dir_v)):
             Cylinder(21.0, 280.0)
-        # Upper & lower CNC spring perches
+        # External Ohlins TTX-style piggyback nitrogen reservoir canister (+52mm forward in +X, clears R=36.2 spring)
+        p_bridge = _pt_along(60.0)
+        p_res = _pt_along(114.0)
+        with Locations((REAR_AXLE_X + 26.0, p_bridge[1], p_bridge[2])):
+            Box(52.0, 16.0, 16.0)
+        with Locations(Plane(origin=(REAR_AXLE_X + 52.0, p_res[1], p_res[2]), z_dir=dir_v)):
+            Cylinder(12.2, 112.0)
+        # Upper & lower notched CNC spring perches & preload lock-rings
         with Locations(Plane(origin=_pt_along(65.0), z_dir=dir_v)):
             Cylinder(36.0, 12.0)
+        with Locations(Plane(origin=_pt_along(55.0), z_dir=dir_v)):
+            Cylinder(31.0, 7.0)
         with Locations(Plane(origin=_pt_along(395.0), z_dir=dir_v)):
             Cylinder(36.0, 12.0)
         # Chrome piston rod down to lower eyelet
@@ -457,28 +532,47 @@ def build_rear_suspension_side(side_sign: float) -> tuple[Shape, Shape, Shape]:
 def build_ice_cooling_exhaust() -> tuple[Shape, Shape]:
     """Build front radiator + intercooler + charge pipes (Al) and mid-pipe + cat + twin mufflers (Ti)."""
     with BuildPart() as cooling:
-        # 1. Crossflow aluminum radiator core (X=2591..2639, Y=415..865, Z=-340..+340)
+        # 1. Crossflow aluminum radiator core w/ horizontal tube louvers, billet cap & twin 7-blade electric fans
         with Locations((2615.0, 640.0, 0.0)):
             Box(46.0, 450.0, 680.0)
-        # TIG-welded end tanks + filler neck + dual cooling fan shrouds fused cleanly on -X face
+        for ry_rad in range(445, 845, 42):
+            with Locations((2639.0, float(ry_rad), 0.0)):
+                Box(4.0, 4.0, 668.0)
+        # TIG-welded end tanks + winged pressure cap + dual cooling fan shrouds & 7-blade impellers on -X face
         for sz in (-1.0, 1.0):
             with Locations((2615.0, 640.0, sz * 366.0)):
                 Box(54.0, 464.0, 56.0)
-            # Lower mount pegs resting on radiator crossmember (X=2550..2615, Y=290..418 -> 5 mm above crossmember 285!)
             with Locations((2582.0, 354.0, sz * 366.0)):
                 Box(26.0, 128.0, 26.0)
         with Locations((2615.0, 882.0, 366.0)):
             Cylinder(22.0, 20.0, rotation=(90, 0, 0))
+        with Locations((2615.0, 894.0, 366.0)):
+            Box(12.0, 6.0, 52.0)
         for fz in (-170.0, 170.0):
             with Locations((2582.0, 640.0, fz)):
                 Cylinder(165.0, 24.0, rotation=(0, 90, 0))
+                Cylinder(151.0, 28.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+                Cylinder(38.0, 28.0, rotation=(0, 90, 0))
+            for st_i in range(4):
+                sta = st_i * (0.5 * math.pi) + math.pi / 4.0
+                with Locations((2574.0, 640.0 + 94.0 * math.cos(sta), fz + 94.0 * math.sin(sta))):
+                    Box(8.0, 118.0, 10.0, rotation=(math.degrees(sta), 0, 0))
+            for bl_i in range(7):
+                bla = bl_i * (2.0 * math.pi / 7.0)
+                with Locations((2584.0, 640.0 + 92.0 * math.cos(bla), fz + 92.0 * math.sin(bla))):
+                    Box(6.0, 108.0, 28.0, rotation=(math.degrees(bla), 24.0, 0))
 
-        # 2. Lower bar-and-plate intercooler core (X=2592..2656, Y=222..378, Z=-320..+320)
+        # 2. Lower bar-and-plate intercooler core w/ fin bars & silicone coupler humps
         with Locations((2624.0, 300.0, 0.0)):
             Box(64.0, 156.0, 640.0)
+        for ry_ic in (242.0, 271.0, 300.0, 329.0, 358.0):
+            with Locations((2657.0, ry_ic, 0.0)):
+                Box(4.0, 5.0, 628.0)
         for sz in (-1.0, 1.0):
             with Locations((2624.0, 300.0, sz * 356.0)):
                 Box(64.0, 156.0, 76.0)
+            with Locations((2615.0, 300.0, sz * 402.0)):
+                Cylinder(27.5, 22.0)
 
         # 3. Hot-side (-Z) & cold-side (+Z) aluminum charge pipes (clear of Block/Mounts/Crossmember/HV!)
         with BuildLine():
@@ -522,12 +616,21 @@ def build_ice_cooling_exhaust() -> tuple[Shape, Shape]:
         with BuildSketch(Plane(sp_mid.position_at(0), z_dir=sp_mid.tangent_at(0))):
             Circle(26.0)
         sweep()
-        # V-band inlet flange at X=1040
+        # V-band inlet flange at X=1040 + corrugated flex-bellows coupling at X=740..790
         with Locations((1040.0, 680.0, -500.0)):
             Cylinder(33.0, 12.0, rotation=(60, 0, 0))
-        # Metallic-substrate catalytic converter canister at X=+420..+680, Y=415, Z=-495
+        for fx_bel in (736.0, 750.0, 764.0, 778.0):
+            with Locations((fx_bel, 415.0, -495.0)):
+                Cylinder(32.5, 7.0, rotation=(0, 90, 0))
+        # Metallic-substrate catalytic converter canister w/ heat-shield ribs & O2 sensor bosses
         with Locations((550.0, 415.0, -495.0)):
             Cylinder(54.0, 250.0, rotation=(0, 90, 0))
+        for cx_rib in (465.0, 520.0, 580.0, 635.0):
+            with Locations((cx_rib, 415.0, -495.0)):
+                Cylinder(57.5, 8.0, rotation=(0, 90, 0))
+        for ox_s in (405.0, 695.0):
+            with Locations((ox_s, 444.0, -495.0)):
+                Cylinder(7.0, 22.0, rotation=(90, 0, 0))
 
         # Hydroformed crossover Y-branch (+Z pipe from X=-1220, Z=-370 -> X=-1380, Z=+330 below diff)
         with BuildLine():
@@ -555,12 +658,16 @@ def build_ice_cooling_exhaust() -> tuple[Shape, Shape]:
             with BuildSketch(Plane(sp_over.position_at(0), z_dir=sp_over.tangent_at(0))):
                 Circle(23.0)
             sweep()
-            # Rear brushed titanium muffler canister (X=-2095..-2295, Y=625, Z=+-330 -> clears ARB at X=-2060)
+            # Rear brushed titanium muffler canister w/ end-cap seams + hollowed double-wall tailpipe tip
             with Locations((-2195.0, 625.0, sz * 330.0)):
                 Cylinder(52.0, 200.0, rotation=(0, 90, 0))
-            # Rolled-edge titanium tailpipe tip (X=-2295..-2375)
+            for mx_seam in (-2100.0, -2290.0):
+                with Locations((mx_seam, 625.0, sz * 330.0)):
+                    Cylinder(54.5, 6.0, rotation=(0, 90, 0))
             with Locations((-2335.0, 625.0, sz * 330.0)):
-                Cylinder(27.0, 80.0, rotation=(0, 90, 0))
+                Cylinder(27.5, 80.0, rotation=(0, 90, 0))
+            with Locations((-2345.0, 625.0, sz * 330.0)):
+                Cylinder(23.0, 64.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
 
     return cooling.part, exhaust.part
 
@@ -582,16 +689,24 @@ def build_ev_battery_pack() -> tuple[Shape, Shape]:
         with Locations((-555.0, 255.0, 0.0)):
             Box(990.0, 146.0, 28.0)
 
-        # 8 longitudinal 800V cell modules (2 X-banks x 4 Z-rows inside frame)
+        # 8 longitudinal 800V cell modules + perimeter rail ribs + BMS master controller enclosure
         for bx in (-805.0, -305.0):
             for bz in (-435.0, -175.0, 175.0, 435.0):
                 with Locations((bx, 260.0, bz)):
                     Box(440.0, 134.0, 212.0)
-                # Module top BMS cooling/busbar ribs
                 with Locations((bx, 330.0, bz)):
                     Box(420.0, 10.0, 172.0)
+        for rx_bolt in range(-980, -110, 140):
+            for sz in (-1.0, 1.0):
+                with Locations((float(rx_bolt), 333.0, sz * 586.0)):
+                    Cylinder(7.5, 8.0, rotation=(90, 0, 0))
+        with Locations((-155.0, 342.0, 0.0)):
+            Box(136.0, 22.0, 210.0)
 
     with BuildPart() as hv_busbars:
+        # Safety-orange Manual Service Disconnect (MSD) HV plug (1.0mm clear above BMS enclosure Y<=353)
+        with Locations((-155.0, 362.0, 0.0)):
+            Box(42.0, 16.0, 56.0)
         # Twin safety-orange HV DC+ / DC- busbar feeders along Z=+-525, Y=235 (clears Gearbox, mounts & charge pipes)
         for sz in (-1.0, 1.0):
             with BuildLine():
@@ -618,12 +733,15 @@ def build_ev_battery_pack() -> tuple[Shape, Shape]:
 def build_front_axle_steering() -> tuple[Shape, list[Shape], list[Shape], list[Shape]]:
     """Build FrontAxleSteering: double-wishbones, steering rack, uprights + grounded 225/45R18 wheels."""
     with BuildPart() as susp_rack:
-        # Steering rack housing cleanly above front rails (X=+3035, Y=418, Z=-620..+620; rail top Y=374)
+        # Steering rack housing + convoluted tie-rod bellows boots above front rails
         with Locations((3035.0, 418.0, 0.0)):
             Cylinder(20.0, 1180.0)
         for sz in (-1.0, 1.0):
             with Locations((3035.0, 418.0, sz * 615.0)):
                 Cylinder(24.0, 70.0)
+            for bz_boot in (555.0, 567.0, 579.0):
+                with Locations((3035.0, 418.0, sz * bz_boot)):
+                    Cylinder(27.5, 6.5)
         # Rack steering pinion input tower
         with Locations((3015.0, 455.0, -140.0)):
             Cylinder(22.0, 86.0, rotation=(72, 0, 0))
@@ -714,6 +832,18 @@ def build_front_axle_steering() -> tuple[Shape, list[Shape], list[Shape], list[S
                     Polyline(*tire_prof)
                 make_face()
             revolve(axis=Axis.Z, revolution_arc=360.0)
+            for r_band in (362.0, 394.0):
+                with BuildSketch(RZ_PLANE):
+                    with BuildLine():
+                        Polyline(
+                            (r_band, zw(139.0)),
+                            (r_band + 6.0, zw(139.0)),
+                            (r_band + 6.0, zw(143.0)),
+                            (r_band, zw(143.0)),
+                            (r_band, zw(139.0)),
+                        )
+                    make_face()
+                revolve(axis=Axis.Z, revolution_arc=360.0)
             for gz in (-58.0, -20.0, 20.0, 58.0):
                 with BuildSketch(RZ_PLANE):
                     with BuildLine():
@@ -726,6 +856,13 @@ def build_front_axle_steering() -> tuple[Shape, list[Shape], list[Shape], list[S
                         )
                     make_face()
                 revolve(axis=Axis.Z, revolution_arc=360.0, mode=Mode.SUBTRACT)
+            for s_idx in range(36):
+                sa = s_idx * (2.0 * math.pi / 36.0)
+                cx_t = 442.8 * math.cos(sa)
+                cy_t = 442.8 * math.sin(sa)
+                for sz_t, rot_t in ((82.0, 24.0), (-82.0, -24.0)):
+                    with Locations((cx_t, cy_t, zw(sz_t))):
+                        Box(10.0, 5.8, 36.0, rotation=(rot_t, 0, math.degrees(sa)), mode=Mode.SUBTRACT)
         front_tires.append(t_side.part.translate((FRONT_AXLE_X, TIRE_R_MM, 0.0)))
 
         rim_prof = [
@@ -744,16 +881,46 @@ def build_front_axle_steering() -> tuple[Shape, list[Shape], list[Shape], list[S
                 make_face()
             revolve(axis=Axis.Z, revolution_arc=360.0)
             with Locations((0, 0, zw(10.0))):
-                Cylinder(92.0, 72.0)
-            for sp_idx in range(10):
-                ang_deg = sp_idx * 36.0
-                with Locations(Rot(0, 0, ang_deg)):
-                    with Locations((185.0, 0, zw(62.0))):
-                        Box(196.0, 20.0, 18.0, rotation=(0, -sz * 18.0, 0))
-            # Front brake rotor inside barrel (R=228 mm, clear of rim barrel R=272 mm & tire)
+                Cylinder(96.0, 72.0)
+                Cylinder(45.0, 78.0, mode=Mode.SUBTRACT)
+            # 5 Split-Y forged front spokes w/ side-milled lightening flutes (z_out >= +20 clears brake glow mask)
+            f_tilt = -sz * 18.0
+            for y_idx in range(5):
+                base_deg = y_idx * 72.0
+                for branch_sgn in (-1.0, 1.0):
+                    with Locations(Rot(0, 0, base_deg)):
+                        with Locations((182.0, branch_sgn * 26.0, zw(64.0))):
+                            Box(198.0, 16.5, 18.0, rotation=(0, f_tilt, branch_sgn * 12.5))
+                        with Locations((186.0, branch_sgn * 27.0, zw(72.0))):
+                            Box(132.0, 7.0, 6.5, rotation=(0, f_tilt, branch_sgn * 12.5), mode=Mode.SUBTRACT)
+                with Locations(Rot(0, 0, base_deg)):
+                    with Locations((108.0, 0.0, zw(38.0))):
+                        Box(46.0, 34.0, 20.0, rotation=(0, f_tilt * 0.7, 0))
+            for l_idx in range(5):
+                la = (l_idx + 0.5) * (2.0 * math.pi / 5.0)
+                lx, ly = 72.0 * math.cos(la), 72.0 * math.sin(la)
+                with Locations((lx, ly, zw(48.0))):
+                    Cylinder(14.5, 18.0, mode=Mode.SUBTRACT)
+                with BuildSketch(Plane((lx, ly, zw(41.0)), z_dir=(0, 0, sz))):
+                    RegularPolygon(9.5, 12)
+                extrude(amount=14.0)
+            with Locations((0, 0, zw(42.0))):
+                Cylinder(44.0, 9.0)
+            # Cross-drilled & slotted front brake rotor strictly inside shader glow mask (R=142..228, z_out=-96..-72)
             with Locations((0, 0, zw(-84.0))):
                 Cylinder(228.0, 24.0)
                 Cylinder(142.0, 28.0, mode=Mode.SUBTRACT)
+            for h_idx in range(12):
+                ha = h_idx * (2.0 * math.pi / 12.0)
+                for s_step, rr in enumerate((160.0, 185.0, 210.0)):
+                    aa = ha + s_step * 0.085
+                    with Locations((rr * math.cos(aa), rr * math.sin(aa), zw(-84.0))):
+                        Cylinder(3.6, 30.0, mode=Mode.SUBTRACT)
+            for sl_idx in range(8):
+                sa = sl_idx * (2.0 * math.pi / 8.0) + 0.2
+                for sz_slot in (zw(-95.0), zw(-73.0)):
+                    with Locations((185.0 * math.cos(sa), 185.0 * math.sin(sa), sz_slot)):
+                        Box(64.0, 3.8, 3.5, rotation=(0, 0, math.degrees(sa) + 22.0), mode=Mode.SUBTRACT)
             with Locations((0, 0, zw(-42.0))):
                 Cylinder(142.0, 12.0)
         front_rims.append(r_side.part.translate((FRONT_AXLE_X, TIRE_R_MM, 0.0)))
@@ -769,12 +936,23 @@ def build_front_axle_steering() -> tuple[Shape, list[Shape], list[Shape], list[S
             (165.0, zw(-100.0)),
             (165.0, zw(-118.0)),
         ]
-        with BuildPart() as c_side:
+        with BuildPart() as c_base:
             with BuildSketch(RZ_PLANE):
                 with BuildLine():
                     Polyline(*cal_prof)
                 make_face()
             revolve(axis=Axis.Z, revolution_arc=70.0)
+        with BuildPart() as c_side:
+            c_side.part = c_base.part
+            for wa_deg in (20.0, 50.0):
+                wa = math.radians(wa_deg)
+                with Locations((248.0 * math.cos(wa), 248.0 * math.sin(wa), zw(-84.0))):
+                    Box(30.0, 26.0, 26.0, rotation=(0, 0, wa_deg), mode=Mode.SUBTRACT)
+            for p_deg, p_rad in ((12.0, 17.5), (35.0, 19.5), (58.0, 21.5)):
+                pa = math.radians(p_deg)
+                for pz_c in (zw(-46.0), zw(-122.0)):
+                    with Locations((198.0 * math.cos(pa), 198.0 * math.sin(pa), pz_c)):
+                        Cylinder(p_rad, 10.0)
         front_calipers.append(c_side.part.rotate(Axis.Z, 155.0).translate((FRONT_AXLE_X, TIRE_R_MM, 0.0)))
 
     return susp_rack.part, front_tires, front_rims, front_calipers
@@ -898,51 +1076,9 @@ def build_and_export() -> dict:
 
     step_path = ROOT / "cad" / "exports" / "chassis-rig.step"
     glb_path = ROOT / "public" / "models" / "chassis-rig.glb"
+    audit = audit_nodes_in_memory(nodes)
     stats = export_assembly_step_and_glb(nodes, step_path, glb_path, material_prefix="chassis")
-
-    # Preserve non-zero child pivot translations for FrontWheel_L / FrontWheel_R under FrontAxleSteering
-    # (export_utils zeroes child transforms when parent_name is set).
-    pivot_map = {n.name: n for n in nodes}
-    scene = trimesh.Scene()
-    for node in nodes:
-        mesh = tessellate_shapes_to_trimesh(
-            node.shapes,
-            pivot_mm=node.pivot_mm,
-            deflection_mm=node.deflection_mm,
-            scale_to_m=0.001,
-        )
-        rgba = np.array(node.color_rgba, dtype=np.uint8)
-        mat = trimesh.visual.material.PBRMaterial(
-            name=f"chassis_{node.name}",
-            baseColorFactor=rgba,
-            metallicFactor=float(node.metallic),
-            roughnessFactor=float(node.roughness),
-        )
-        mesh.visual = trimesh.visual.TextureVisuals(material=mat)
-
-        transform = np.eye(4, dtype=np.float64)
-        parent_pivot = pivot_map[node.parent_name].pivot_mm if node.parent_name else (0.0, 0.0, 0.0)
-        rel_mm = (
-            node.pivot_mm[0] - parent_pivot[0],
-            node.pivot_mm[1] - parent_pivot[1],
-            node.pivot_mm[2] - parent_pivot[2],
-        )
-        transform[:3, 3] = np.array(rel_mm, dtype=np.float64) * 0.001
-        geom_name = f"{node.name}_geo"
-        if node.parent_name:
-            scene.add_geometry(
-                mesh,
-                node_name=node.name,
-                geom_name=geom_name,
-                parent_node_name=node.parent_name,
-                transform=transform,
-            )
-        else:
-            scene.add_geometry(mesh, node_name=node.name, geom_name=geom_name, transform=transform)
-
-    glb_bytes = scene.export(file_type="glb")
-    glb_path.write_bytes(glb_bytes)
-    stats["glbBytes"] = len(glb_bytes)
+    stats["audit"] = audit
 
     meta = {
         "displayScale": DISPLAY_SCALE,
@@ -974,5 +1110,6 @@ if __name__ == "__main__":
         out["stats"]["glbBytes"],
         out["stats"]["totalTriangles"],
         out["stats"]["solidCount"],
+        out["stats"]["audit"],
     )
 result = Compound(children=[])

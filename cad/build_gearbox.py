@@ -33,7 +33,7 @@ from build123d import (
     make_face,
 )
 
-from export_utils import NodeSpec, export_assembly_step_and_glb
+from export_utils import NodeSpec, audit_nodes_in_memory, export_assembly_step_and_glb
 
 
 def add_hex_flange_bolt(
@@ -262,26 +262,41 @@ def build_gearbox_housing() -> Shape:
         with Locations((26.0, -58.0, 0)):
             Box(388.0, 344.0, 232.0)
 
-        # Split center perimeter flanges (left/right & top/bottom)
+        # Split center perimeter flanges (left/right & top/bottom) + diagonal waffle webbing ribs
         with Locations((26.0, -58.0, 0)):
             Box(382.0, 358.0, 16.0)
         for fx in (-128.0, -64.0, 0.0, 64.0, 128.0, 184.0):
             with Locations((fx, -58.0, 0)):
                 Box(7.0, 356.0, 244.0)
+        for wx, wang in ((-96.0, 26.0), (-32.0, -26.0), (32.0, 26.0), (96.0, -26.0), (156.0, 26.0)):
+            for sz_w in (-118.0, 118.0):
+                with Locations((wx, -58.0, sz_w)):
+                    Box(56.0, 210.0, 7.0, rotation=(0, 0, wang))
+        # Bellhousing hydraulic clutch-slave mounting pad on -Z cone
+        with Locations((262.0, -28.0, -146.0)):
+            Box(46.0, 34.0, 20.0)
+        add_hex_flange_bolt((248.0, -28.0, -156.0), "Z", -1.0, washer_r=4.2, washer_h=1.2, head_r=3.2, head_h=3.4)
+        add_hex_flange_bolt((276.0, -28.0, -156.0), "Z", -1.0, washer_r=4.2, washer_h=1.2, head_r=3.2, head_h=3.4)
         # Longitudinal lower sump cooling ribs
         for rz in (-72.0, -36.0, 0.0, 36.0, 72.0):
             with Locations((26.0, -234.0, rz)):
                 Box(340.0, 10.0, 7.0)
 
-        # Top shift-tower boss & selector cover (x = -130..+130 mm)
+        # Top shift-tower boss, breather vent cap & selector cover (x = -130..+130 mm)
         with Locations((0.0, 132.0, 0)):
             Box(290.0, 44.0, 122.0)
+        with Locations((-108.0, 159.0, 0.0)):
+            Cylinder(5.5, 10.0, rotation=(90, 0, 0))
+        with Locations((-108.0, 165.0, 0.0)):
+            Cylinder(8.5, 4.0, rotation=(90, 0, 0))
 
-        # Drain & fill bosses
-        with Locations((0.0, -242.0, 0)):
-            Cylinder(14.0, 16.0, rotation=(90, 0, 0))
+        # Magnetic drain & oil-level fill bosses + hex plugs
+        with Locations((0.0, -240.0, 0)):
+            Cylinder(14.0, 12.0, rotation=(90, 0, 0))
+        add_hex_flange_bolt((0.0, -246.0, 0.0), "Y", -1.0, washer_r=7.5, washer_h=1.5, head_r=5.8, head_h=4.5)
         with Locations((-40.0, -110.0, 122.0)):
             Cylinder(13.0, 14.0)
+        add_hex_flange_bolt((-40.0, -110.0, 129.0), "Z", 1.0, washer_r=7.2, washer_h=1.5, head_r=5.6, head_h=4.5)
 
         # Bellhousing perimeter bolt lugs (12) + rear-facing hex flange bolts (clear +328 mm mating face)
         for idx in range(12):
@@ -416,11 +431,11 @@ def build_bearing_ring(inner_r: float, outer_r: float, width: float) -> Shape:
 
 
 def build_input_shaft() -> Shape:
-    """InputShaft: pilot nose + clutch splines + front bearing + integral 24T input pinion gear."""
-    # Tooth on InputPinion points straight down (-Y, pi) so it fits into CounterInput valley (+Y, 0)
+    """InputShaft: pilot nose + clutch splines + front ball bearing + integral 24T input pinion gear."""
     pinion = make_gear_solid(51.20, 24, 20.0, 14.0, tooth_at_angle_rad=math.pi, web_recess=False).translate(
         (X_INPUT_MESH, 0, 0)
     )
+    b_in_front = build_bearing_ring(19.2, 29.4, 14.0).translate((X_FRONT_BEARING, 0, 0))
     with BuildPart() as shaft:
         # Pilot bearing nose inside engine flywheel
         with Locations((300.0, 0, 0)):
@@ -434,17 +449,14 @@ def build_input_shaft() -> Shape:
                 Box(26.0, 2.2, 2.2, rotation=(math.degrees(a), 0, 0))
         # Main shaft body & bearing seat (overlaps pinion cleanly at x=178..190)
         with Locations((220.0, 0, 0)):
-            Cylinder(19.0, 84.0, rotation=(0, 90, 0))
-        with Locations((X_FRONT_BEARING, 0, 0)):
-            Cylinder(22.0, 14.0, rotation=(0, 90, 0))
+            Cylinder(19.2, 84.0, rotation=(0, 90, 0))
         with Locations((175.0, 0, 0)):
             Cylinder(16.0, 26.0, rotation=(0, 90, 0))
-    return shaft.part + pinion
+    return shaft.part + pinion + b_in_front
 
 
 def build_counter_shaft_and_gears() -> tuple[Shape, list[tuple[int, Shape]]]:
-    """CounterShaft (with integral 36T input driven gear & bearings) + CounterGear_1..6 child solids."""
-    # CounterInput at x = +180: valley at +Y (0 rad) -> phase_rad = half tooth step
+    """CounterShaft (with integral 36T input driven gear, splines & bearings) + CounterGear_1..6 child solids."""
     step_in = 2.0 * math.pi / 36.0
     counter_input = make_gear_solid(
         76.80, 36, 20.0, 15.5, tooth_at_angle_rad=0.5 * step_in, web_recess=True
@@ -456,6 +468,12 @@ def build_counter_shaft_and_gears() -> tuple[Shape, list[tuple[int, Shape]]]:
     with BuildPart() as cshaft:
         with Locations((26.0, -CENTER_DIST_MM, 0)):
             Cylinder(15.8, 396.0, rotation=(0, 90, 0))
+        # Longitudinal external drive splines visible between countershaft gears (R <= 16.05 < 16.2 gear bore)
+        for sp_x in (102.0, 0.0, -102.0):
+            for s_i in range(10):
+                sa = s_i * (2.0 * math.pi / 10.0)
+                with Locations((sp_x, -CENTER_DIST_MM + 15.2 * math.cos(sa), 15.2 * math.sin(sa))):
+                    Box(46.0, 1.6, 2.0, rotation=(math.degrees(sa), 0, 0))
     counter_shaft_solid = cshaft.part + counter_input + b_front + b_rear
 
     counter_gears: list[tuple[int, Shape]] = []
@@ -500,7 +518,7 @@ def build_output_shaft_and_gears() -> tuple[Shape, list[tuple[int, Shape]]]:
     main_gears: list[tuple[int, Shape]] = []
     for spec in GEAR_SPECS:
         r_m, _ = _gear_pitch_radii(spec["zMain"], spec["zCounter"])
-        mg = make_gear_solid(
+        mg_base = make_gear_solid(
             r_m,
             spec["zMain"],
             18.0,
@@ -508,7 +526,19 @@ def build_output_shaft_and_gears() -> tuple[Shape, list[tuple[int, Shape]]]:
             tooth_at_angle_rad=math.pi,
             web_recess=(r_m > 58.0),
         ).translate((spec["x"], 0, 0))
-        main_gears.append((spec["gear"], mg))
+        # Add synchro dog-clutch engagement teeth crown facing adjacent Synchro sleeve (0.65mm clear of blocker)
+        dog_side = -1.0 if (spec["gear"] % 2 == 1) else 1.0
+        dog_x = spec["x"] + dog_side * 10.1
+        with BuildPart() as dog_ring:
+            with Locations((dog_x, 0, 0)):
+                Cylinder(30.2, 2.8, rotation=(0, 90, 0))
+            for dt_i in range(18):
+                dta = dt_i * (2.0 * math.pi / 18.0)
+                with Locations((dog_x, 30.8 * math.cos(dta), 30.8 * math.sin(dta))):
+                    Box(2.6, 2.6, 2.6, rotation=(math.degrees(dta), 0, 0))
+            with Locations((dog_x, 0, 0)):
+                Cylinder(18.2, 4.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+        main_gears.append((spec["gear"], mg_base + dog_ring.part))
 
     return output_shaft_solid, main_gears
 
@@ -583,16 +613,22 @@ def build_synchros_forks_rails() -> tuple[
             # Open bottom half of C-arch so it slips cleanly over sleeve
             with Locations((sx, -28.0, 0)):
                 Box(10.0, 56.0, 102.0, mode=Mode.SUBTRACT)
-            # Bore for selector rail (6.4 mm clears 6.0 mm rail)
+            # Bore for selector rail (6.4 mm clears 6.0 mm rail) + pinch clamp bolt boss
+            clamp_z = rail_z + (10.5 if rail_z >= 0 else -10.5)
+            with Locations((sx, 116.0, clamp_z)):
+                Box(8.0, 9.0, 7.0)
             with Locations((sx, 116.0, rail_z)):
                 Cylinder(6.4, 22.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
         fork_nodes.append((f"ShiftFork_{tag}", fork.part))
 
-    # 4. 3 Parallel hardened steel SelectorRails + top shift gate block (above fork bosses at Y=128..137)
+    # 4. 3 Parallel hardened steel SelectorRails w/ 3-position detent notches + top shift gate block
     with BuildPart() as rails:
         for rz in (-30.0, 0.0, 30.0):
             with Locations((0.0, 116.0, rz)):
                 Cylinder(6.0, 304.0, rotation=(0, 90, 0))
+            for dx_det in (-72.0, -62.0, -52.0):
+                with Locations((dx_det, 122.2, rz)):
+                    Sphere(2.2, mode=Mode.SUBTRACT)
         with Locations((0.0, 132.5, 0.0)):
             Box(22.0, 9.0, 74.0)
 
@@ -600,17 +636,37 @@ def build_synchros_forks_rails() -> tuple[
 
 
 def build_driveshaft() -> Shape:
-    """Tubular steel Driveshaft with front/rear Cardan U-joint yokes centered around DRIVESHAFT_X_MM."""
+    """Tubular steel Driveshaft w/ splined slip-joint dust boot, balance weight & Cardan U-joint yokes."""
     with BuildPart() as ds:
-        # Hollow tubular steel driveshaft body (x = -790 .. -310)
+        # Hollow tubular steel driveshaft body (x = -790 .. -310) + splined slip-joint boot convolutes
         with Locations((DRIVESHAFT_X_MM, 0, 0)):
             Cylinder(22.0, 480.0, rotation=(0, 90, 0))
+        with Locations((-362.0, 0, 0)):
+            Cylinder(25.2, 48.0, rotation=(0, 90, 0))
+        for bx in (-378.0, -368.0, -358.0, -348.0):
+            with Locations((bx, 0, 0)):
+                Cylinder(27.2, 4.5, rotation=(0, 90, 0))
+        # Dynamic balance weight tab welded on rear shaft section
+        with Locations((-728.0, 22.4, 0.0)):
+            Box(24.0, 2.4, 14.0)
+        with Locations((DRIVESHAFT_X_MM, 0, 0)):
             Cylinder(17.5, 484.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
         # Front & rear weld collars + Cardan U-joints (x = -274..-310 and -826..-790)
         for ux, dir_x in ((-292.0, 1.0), (-808.0, -1.0)):
-            # Yoke flange & collar
+            # Yoke flange & collar + 4 inboard companion-flange bolt heads
             with Locations((ux + dir_x * 16.0, 0, 0)):
                 Cylinder(36.0, 6.0, rotation=(0, 90, 0))
+            for bi in range(4):
+                ba = bi * (0.5 * math.pi)
+                add_hex_flange_bolt(
+                    (ux + dir_x * 13.0, 28.5 * math.cos(ba), 28.5 * math.sin(ba)),
+                    "X",
+                    -dir_x,
+                    washer_r=3.8,
+                    washer_h=1.0,
+                    head_r=3.0,
+                    head_h=2.8,
+                )
             with Locations((ux - dir_x * 15.0, 0, 0)):
                 Cylinder(26.0, 12.0, rotation=(0, 90, 0))
             # Yoke ears (Y-ears on shaft side, Z-ears on flange side)
@@ -620,10 +676,17 @@ def build_driveshaft() -> Shape:
             for sy in (-22.0, 22.0):
                 with Locations((ux + dir_x * 4.0, sy, 0)):
                     Box(28.0, 7.0, 22.0)
-            # Cross spider trunnions
+            # Cross spider trunnions + bearing-cup snap-ring end caps
             with Locations((ux, 0, 0)):
-                Cylinder(7.5, 52.0, rotation=(90, 0, 0))
-                Cylinder(7.5, 52.0)
+                Cylinder(7.5, 53.0, rotation=(90, 0, 0))
+                Cylinder(7.5, 53.0)
+                Cylinder(9.2, 55.2, rotation=(90, 0, 0))
+                Cylinder(9.2, 55.2)
+                Cylinder(10.0, 49.0, rotation=(90, 0, 0), mode=Mode.SUBTRACT)
+                Cylinder(10.0, 49.0, mode=Mode.SUBTRACT)
+            with Locations((ux, 0, 0)):
+                Cylinder(7.5, 53.0, rotation=(90, 0, 0))
+                Cylinder(7.5, 53.0)
     return ds.part
 
 
@@ -633,9 +696,15 @@ def build_diff_housing() -> list[Shape]:
         # Main pumpkin body at DIFF_X_MM
         with Locations((DIFF_X_MM, 0, 0)):
             Cylinder(122.0, 196.0)
-        # Front pinion snout extending toward driveshaft
+        # Front pinion snout extending toward driveshaft + 4 cast stiffening gusset ribs
         with Locations((DIFF_X_MM + 188.0, 0, 0)):
             Cone(62.0, 44.0, 212.0, rotation=(0, -90, 0))
+        for ry_g in (-48.0, 48.0):
+            with Locations((DIFF_X_MM + 150.0, ry_g, 0)):
+                Box(136.0, 12.0, 8.0, rotation=(0, 0, -8.0 if ry_g > 0 else 8.0))
+        for rz_g in (-48.0, 48.0):
+            with Locations((DIFF_X_MM + 150.0, 0, rz_g)):
+                Box(136.0, 8.0, 12.0, rotation=(0, 8.0 if rz_g > 0 else -8.0, 0))
         with Locations((DIFF_X_MM + 292.0, 0, 0)):
             Cylinder(48.0, 10.0, rotation=(0, 90, 0))
         # Rear cover mounting flange
@@ -674,8 +743,20 @@ def build_diff_housing() -> list[Shape]:
                 Box(6.0, 6.0, 128.0)
         for i in range(8):
             a = i * (2.0 * math.pi / 8.0)
-            with Locations((DIFF_X_MM - 122.0, 112.0 * math.cos(a), 112.0 * math.sin(a))):
-                Cylinder(5.5, 16.0, rotation=(0, 90, 0))
+            with Locations((DIFF_X_MM - 119.0, 112.0 * math.cos(a), 112.0 * math.sin(a))):
+                Cylinder(7.5, 8.0, rotation=(0, 90, 0))
+            add_hex_flange_bolt(
+                (DIFF_X_MM - 123.0, 112.0 * math.cos(a), 112.0 * math.sin(a)),
+                "X",
+                -1.0,
+                washer_r=5.2,
+                washer_h=1.2,
+                head_r=4.0,
+                head_h=3.8,
+            )
+        # Rear cover magnetic oil drain & level-inspection hex plugs
+        add_hex_flange_bolt((DIFF_X_MM - 139.0, -56.0, 0.0), "X", -1.0, washer_r=6.0, washer_h=1.4, head_r=4.6, head_h=4.0)
+        add_hex_flange_bolt((DIFF_X_MM - 139.0, 0.0, 28.0), "X", -1.0, washer_r=6.0, washer_h=1.4, head_r=4.6, head_h=4.0)
         # Hollow inside cover
         with Locations((DIFF_X_MM - 120.0, 0, 0)):
             Cylinder(86.0, 20.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
@@ -788,16 +869,26 @@ def build_diff_ring_carrier() -> Shape:
                     head_h=4.0,
                 )
 
-        # Internal bevel side gears (at Z = +/- 22 mm)
-        for sz in (-22.0, 22.0):
+        # Internal toothed bevel side gears (12T at Z = +/- 23 mm) + 10T spider pinions on cross-pin
+        for sz in (-23.0, 23.0):
             with Locations((DIFF_X_MM, 0, sz)):
-                Cone(22.0, 15.0, 10.0, rotation=(180 if sz < 0 else 0, 0, 0))
-        # Cross pin (along Y) & 2 spider pinions (at Y = +/- 20 mm)
+                Cone(21.5, 14.5, 9.0, rotation=(180 if sz < 0 else 0, 0, 0))
+            for st_i in range(12):
+                sta = st_i * (2.0 * math.pi / 12.0)
+                z_tooth = sz - (2.2 if sz > 0 else -2.2)
+                with Locations((DIFF_X_MM + 16.8 * math.cos(sta), 16.8 * math.sin(sta), z_tooth)):
+                    Box(6.0, 2.4, 3.2, rotation=(0, 0, math.degrees(sta)))
+        # Hardened cross pin (along Y) & 2 toothed 10T spider pinions (at Y = +/- 22.5 mm, clear of side teeth)
         with Locations((DIFF_X_MM, 0, 0)):
             Cylinder(6.5, 92.0, rotation=(90, 0, 0))
-        for sy in (-20.0, 20.0):
+        for sy in (-22.5, 22.5):
             with Locations((DIFF_X_MM, sy, 0)):
-                Cone(14.0, 9.0, 9.0, rotation=(90 if sy > 0 else -90, 0, 0))
+                Cone(14.5, 9.0, 8.5, rotation=(90 if sy > 0 else -90, 0, 0))
+            for sp_i in range(10):
+                spa = sp_i * (2.0 * math.pi / 10.0) + 0.15
+                y_tooth = sy - (2.0 if sy > 0 else -2.0)
+                with Locations((DIFF_X_MM + 11.2 * math.cos(spa), y_tooth, 11.2 * math.sin(spa))):
+                    Box(4.8, 2.8, 2.2, rotation=(0, -math.degrees(spa), 0))
 
         # Axle shaft bore through carrier + hollow stub shafts up to outer CV grease caps
         with Locations((DIFF_X_MM, 0, 0)):
@@ -909,7 +1000,9 @@ def build_and_export() -> dict:
 
     step_path = ROOT / "cad" / "exports" / "gearbox-diff.step"
     glb_path = ROOT / "public" / "models" / "gearbox-diff.glb"
+    audit = audit_nodes_in_memory(nodes)
     stats = export_assembly_step_and_glb(nodes, step_path, glb_path, material_prefix="gearbox")
+    stats["audit"] = audit
 
     gear_pitch_meta = []
     for spec in GEAR_SPECS:
@@ -966,5 +1059,6 @@ print(
     out["stats"]["totalTriangles"],
     "solids=",
     out["stats"]["solidCount"],
+    out["stats"]["audit"],
 )
 result = Compound(children=[])

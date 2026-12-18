@@ -2,13 +2,13 @@
   "displayScale": 1.412698,
   "tireRadiusMm": 315.0,
   "wheelZ_Mm": 707.865,
-  "glbBytes": 799764,
-  "totalTriangles": 51844,
-  "solidCount": 12,
+  "glbBytes": 3232964,
+  "totalTriangles": 87064,
+  "solidCount": 14,
   "nodes": {
     "Wheel_L": {
-      "triangles": 3034,
-      "volumeMm3": 3236691.14,
+      "triangles": 4696,
+      "volumeMm3": 3217257.61,
       "pivotM": [
         0.0,
         0.0,
@@ -16,8 +16,8 @@
       ]
     },
     "Wheel_L_Tire": {
-      "triangles": 6412,
-      "volumeMm3": 29259555.97,
+      "triangles": 8394,
+      "volumeMm3": 29284299.02,
       "pivotM": [
         0.0,
         0.0,
@@ -25,8 +25,8 @@
       ]
     },
     "Rotor_L": {
-      "triangles": 11464,
-      "volumeMm3": 762497.3,
+      "triangles": 18372,
+      "volumeMm3": 768987.35,
       "pivotM": [
         0.0,
         0.0,
@@ -34,8 +34,8 @@
       ]
     },
     "Rotor_L_Hat": {
-      "triangles": 2204,
-      "volumeMm3": 421331.36,
+      "triangles": 4900,
+      "volumeMm3": 409502.14,
       "pivotM": [
         0.0,
         0.0,
@@ -43,8 +43,17 @@
       ]
     },
     "Caliper_L": {
-      "triangles": 1350,
-      "volumeMm3": 651673.74,
+      "triangles": 2826,
+      "volumeMm3": 636061.43,
+      "pivotM": [
+        0.0,
+        0.0,
+        -0.707865
+      ]
+    },
+    "BrakePadHardware_L": {
+      "triangles": 1376,
+      "volumeMm3": 11536.81,
       "pivotM": [
         0.0,
         0.0,
@@ -52,8 +61,8 @@
       ]
     },
     "Upright_L": {
-      "triangles": 1464,
-      "volumeMm3": 626751.44,
+      "triangles": 2980,
+      "volumeMm3": 721379.17,
       "pivotM": [
         0.0,
         0.0,
@@ -61,8 +70,8 @@
       ]
     },
     "Wheel_R": {
-      "triangles": 3034,
-      "volumeMm3": 3236691.14,
+      "triangles": 4696,
+      "volumeMm3": 3217257.61,
       "pivotM": [
         0.0,
         0.0,
@@ -70,8 +79,8 @@
       ]
     },
     "Wheel_R_Tire": {
-      "triangles": 6412,
-      "volumeMm3": 29259555.97,
+      "triangles": 8394,
+      "volumeMm3": 29284299.02,
       "pivotM": [
         0.0,
         0.0,
@@ -79,8 +88,8 @@
       ]
     },
     "Rotor_R": {
-      "triangles": 11464,
-      "volumeMm3": 762497.3,
+      "triangles": 18348,
+      "volumeMm3": 769048.96,
       "pivotM": [
         0.0,
         0.0,
@@ -88,8 +97,8 @@
       ]
     },
     "Rotor_R_Hat": {
-      "triangles": 2204,
-      "volumeMm3": 421331.36,
+      "triangles": 4900,
+      "volumeMm3": 409502.14,
       "pivotM": [
         0.0,
         0.0,
@@ -97,8 +106,17 @@
       ]
     },
     "Caliper_R": {
-      "triangles": 1350,
-      "volumeMm3": 651673.74,
+      "triangles": 2826,
+      "volumeMm3": 636061.43,
+      "pivotM": [
+        0.0,
+        0.0,
+        0.707865
+      ]
+    },
+    "BrakePadHardware_R": {
+      "triangles": 1376,
+      "volumeMm3": 11536.81,
       "pivotM": [
         0.0,
         0.0,
@@ -106,8 +124,8 @@
       ]
     },
     "Upright_R": {
-      "triangles": 1452,
-      "volumeMm3": 626751.44,
+      "triangles": 2980,
+      "volumeMm3": 721379.17,
       "pivotM": [
         0.0,
         0.0,
