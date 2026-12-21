@@ -1,5 +1,6 @@
 import type { DrivetrainLayout, SimInputs, SimState, TurboState, VehiclePreset } from '../types/powertrain';
 import { AMBIENT_DISC_TEMP_C, computeBrakeStep, stepDiscTemperatureC } from './brakes';
+import { limitEvDriveTorqueNm, peakCurvePowerW, type EvLimitState } from './evDerate';
 import { computeEquivalentMassKg } from './inertia';
 import { computeChassisDynamics } from './suspension';
 import { sampleTorqueNm } from './torqueCurves';
@@ -60,6 +61,8 @@ export function computePowertrainStep(
   dt: number,
   prevAccelMs2 = 0,
   prevState?: Pick<SimState, 'turbo' | 'brakes'>,
+  /** Live battery charge and motor temperature. Omit for full EV power; ignored for ICE. */
+  evLimits?: EvLimitState,
 ): SimState {
   const p = resolveVehicleParams(preset, inputs);
   const safeSpeedMs = Math.max(0, Number.isFinite(currentSpeedMs) ? currentSpeedMs : 0);
@@ -84,6 +87,8 @@ export function computePowertrainStep(
     safeDt > 0 ? stepTurboState(preset, baseTurbo, startKin.engineRpm, throttle, safeDt) : baseTurbo;
   const prevDiscTempC = prevState?.brakes?.discTempC ?? AMBIENT_DISC_TEMP_C;
 
+  const evPeakPowerW = preset.mode === 'EV' && evLimits ? peakCurvePowerW(preset.torqueCurve) : 0;
+
   const evaluateAt = (v: number, aPrev: number, turboSnap: TurboState, discTempC: number): SimState => {
     const { wheelOmegaRadS, engineRpm, engineOmegaRadS, clutchSlipping, revLimited } =
       resolveEngineKinematics(preset, v, totalRatio);
@@ -99,6 +104,10 @@ export function computePowertrainStep(
       engineTorqueNm = -engineBrakingTorqueNm;
     } else if (!revLimited && throttle > 0) {
       engineTorqueNm = sampleTorqueNm(engineRpm, preset.torqueCurve, throttle) * turboSnap.boostTorqueFactor;
+      if (preset.mode === 'EV' && evLimits) {
+        const fullLoadNm = sampleTorqueNm(engineRpm, preset.torqueCurve, 1);
+        engineTorqueNm = limitEvDriveTorqueNm(engineTorqueNm, fullLoadNm, engineOmegaRadS, evPeakPowerW, evLimits);
+      }
     }
 
     const maxTractiveForceN = computeMaxTractiveForceN({

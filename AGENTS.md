@@ -8,7 +8,7 @@
 ## Hard Boundaries
 1. **Pure Physics Layer (`src/physics/`):**
    - MUST contain **zero** React or Three.js imports.
-   - All physics calculations (`solver.ts`, `inertia.ts`, `traction.ts`, `iceCycle.ts`, `evDrive.ts`, `thermal.ts`, `torqueCurves.ts`) must be deterministic and directly unit-testable via Vitest.
+   - All physics calculations (`solver.ts`, `inertia.ts`, `traction.ts`, `iceCycle.ts`, `evDrive.ts`, `evDerate.ts`, `thermal.ts`, `torqueCurves.ts`) must be deterministic and directly unit-testable via Vitest.
 2. **Strict SI Units Contract:**
    - Internal solver constants and state are strictly SI: `g = 9.81 m/s^2`, `rho = 1.225 kg/m^3`, mass (`kg`), length (`m`), force (`N`), pressure (`Pa`), torque (`N*m`), power (`W`), angular velocity (`rad/s`), linear speed (`m/s`), road grade (`rad`), energy (`J`).
    - Conversions to human display units (`kW`, `km/h`, `bar`, `g/kWh`, `RPM`, `deg`, `C`) happen **only** at the UI boundary (`src/components/`).
