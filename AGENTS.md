@@ -3,7 +3,7 @@
 ## Stack & Architecture
 - **Stack:** Vite + React 18 + TypeScript (`strict: true`), `@react-three/fiber`, `@react-three/drei`, `three`, `katex`, `recharts`, `tailwindcss`, `vitest`, and `vite-plugin-pwa`.
 - **Zero Backend:** Fully static client-side web app. No runtime Python, FastAPI, Docker, or database servers. Runs via `npm run dev` (or `npm.cmd run dev` on Windows PowerShell).
-- **Offline Build123d B-Rep CAD Pipeline (`cad/`):** Parametric OpenCASCADE B-Rep generators (`cad/build_*.py`) export 1:1 mm `.STEP` assemblies (`cad/exports/*.step`, audited zero-interference via `gemcad_check_step`) and uncompressed multi-node SI-meter `.glb` bundles (`public/models/*.glb`) auto-loaded offline with `src/scene/assets/cadMetadata.json` (with procedural fallbacks intact).
+- **Offline Build123d B-Rep CAD Pipeline (`cad/`):** Parametric OpenCASCADE B-Rep generators (`cad/build_*.py`) export 1:1 mm `.STEP` assemblies (`cad/exports/*.step`, audited zero-interference via `gemcad_check_step`) and multi-node SI-meter `.glb` bundles (`public/models/*.glb`, Meshopt-compressed by `npm run models:compress`, which must be run after every `cad/build_*.py` export) auto-loaded offline with `src/scene/assets/cadMetadata.json` (with procedural fallbacks intact).
 
 ## Hard Boundaries
 1. **Pure Physics Layer (`src/physics/`):**

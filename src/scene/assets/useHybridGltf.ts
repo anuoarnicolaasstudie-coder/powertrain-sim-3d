@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {
   MODEL_SLOTS,
   type HybridModelValidation,
@@ -68,8 +69,9 @@ function inspectScene(
 }
 
 /**
- * Safely loads an optional .glb/.gltf (Blob URL or explicit path) with Draco support,
- * validates required Blender Outliner node names, and disposes GPU resources on unload.
+ * Safely loads an optional .glb/.gltf (Blob URL or explicit path) with Meshopt support (used by
+ * public/models, decoder bundled so it works offline) and optional Draco support, validates
+ * required Blender Outliner node names, and disposes GPU resources on unload.
  * Never triggers network 404s when url is null.
  */
 export function useHybridGltf(
@@ -91,6 +93,7 @@ export function useHybridGltf(
     let mountedScene: THREE.Group | null = null;
 
     const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
     let draco: DRACOLoader | null = null;
     if (allowDraco) {
       draco = new DRACOLoader();

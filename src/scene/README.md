@@ -2,6 +2,8 @@
 
 `powertrain-sim-3d` ships verified OpenCASCADE / Build123d B-Rep `.glb` models in `public/models/` (generated from `cad/build_*.py`, alongside 1:1 mm `.step` exports in `cad/exports/`), with exact geometric dimensions recorded in `src/scene/assets/cadMetadata.json`. Procedural Three.js meshes remain built in as a zero-asset fallback.
 
+The shipped `.glb` files are compressed with `EXT_meshopt_compression`. Run `npm run models:compress` after every `cad/build_*.py` export. Blender's built-in glTF importer may not open the compressed files: use the `.step` files there, or export again from `cad/` without compressing.
+
 ## Coordinate System & Grounding
 - **Units:** Meters (SI) in `.glb` (1:1 mm in `.step`, scaled via `cadMetadata.json` `displayScale` so built-in `.glb`s retain authentic SI scale inside Blender/CAD viewers).
 - **Axes:** `+X` = vehicle forward / engine front, `+Y` = up, `+Z` = vehicle right (`+Z` intake side, `-Z` exhaust side).
