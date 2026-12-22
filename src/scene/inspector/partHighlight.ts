@@ -34,11 +34,11 @@ export function applyPartHighlightPass(
 
       if (isSelected) {
         std.emissive.copy(SELECT_HIGHLIGHT);
-        std.emissiveIntensity = Math.max(0.55, mesh.userData.__baseEmissiveInt as number);
+        std.emissiveIntensity = Math.max(0.3, mesh.userData.__baseEmissiveInt as number);
         mesh.userData.__wasHighlighted = true;
       } else if (isHovered) {
         std.emissive.copy(HOVER_HIGHLIGHT);
-        std.emissiveIntensity = Math.max(0.38, mesh.userData.__baseEmissiveInt as number);
+        std.emissiveIntensity = Math.max(0.16, mesh.userData.__baseEmissiveInt as number);
         mesh.userData.__wasHighlighted = true;
       } else if (mesh.userData.__wasHighlighted) {
         std.emissive.setHex(mesh.userData.__baseEmissiveHex as number);

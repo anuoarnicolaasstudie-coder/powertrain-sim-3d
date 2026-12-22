@@ -80,7 +80,7 @@ float surfRough = 0.0;
   float fade = surfFade(1.2, px);
   vec2 dir = rel / len * cos(ph) * 0.16 * fade;
   surfGrad = an.y > an.x && an.y > an.z ? vec3(dir.x, 0.0, dir.y) : (an.x > an.z ? vec3(0.0, dir) : vec3(dir, 0.0));
-  surfRough = sin(len * 0.55 + 3.0 * surfNoise(p * 0.05).w) * 0.05;
+  surfRough = (surfGrain(p * 0.12).w - 0.5) * 0.05;
 #elif SURFACE_ID == 4
   float fade = surfFade(1.6, px);
   surfGrad = vec3(cos(p.x * 10.0) * 0.07 * fade, 0.0, 0.0);

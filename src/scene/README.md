@@ -26,3 +26,6 @@ Housings ship twice: the full part and a `<Name>_Section` twin that is a real B-
 
 ## Materials
 Material names in the built-in GLBs are finish roles (`castAluminum`, `carburizedGear`, `enamelCopper`, …). `materials/pbrRoles.json` is the single source for their colour, metalness and roughness, shared by the CAD exporter and the runtime. `materials/surfaceDetail.ts` adds the micro-surface (sand-cast grain, fly-cut and turned marks, plateau hone, crinkle coat, lamination edges, temper colours) procedurally in object space, so the models need neither UVs nor textures.
+
+## Ambient Occlusion
+`components/AmbientOcclusion.tsx` adds ground-truth ambient occlusion (`GTAOPass`) for contact shading in ribs, gear gaps and opened housings. It turns itself off when the frame rate stays below 34 fps. Set `localStorage['powertrain-sim-ambient-occlusion']` to `on` or `off` to pin it.
