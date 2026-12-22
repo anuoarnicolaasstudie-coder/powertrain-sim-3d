@@ -17,6 +17,14 @@
       0.136,
       1.0
     ],
+    "EvEndShield": [
+      -1.0,
+      -0.062,
+      0.002,
+      1.0,
+      0.136,
+      1.0
+    ],
     "StatorCore": [
       -1.0,
       0.002,
@@ -33,6 +41,14 @@
       1.0,
       1.0
     ],
+    "HvCables": [
+      -1.0,
+      -1.0,
+      0.066,
+      1.0,
+      1.0,
+      1.0
+    ],
     "InverterCover": [
       -1.0,
       0.19,
@@ -42,12 +58,13 @@
       1.0
     ]
   },
-  "glbBytes": 8943176,
-  "totalTriangles": 339546,
+  "glbBytes": 9068556,
+  "totalTriangles": 345454,
   "solidCount": 1117,
   "volumesMm3": {
     "CopperHairpins": 826610.4,
-    "EvMotor": 9511455.1,
+    "EvMotor": 8480832.6,
+    "EvEndShield": 1087828.4,
     "Rotor": 3086832.3,
     "RotorMagnets": 506181.3,
     "ResolverStator": 39848.2,
@@ -61,6 +78,6 @@
     "InverterGatePcb": 62746.4,
     "InverterPcbChips": 10528.8,
     "InverterPcbMagnetics": 10300.0,
-    "HvCables": 165575.9
+    "HvCables": 207138.3
   }
 }

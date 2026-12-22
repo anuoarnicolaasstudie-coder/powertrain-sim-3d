@@ -208,8 +208,8 @@
         -0.19
       ]
     },
-    "glbBytes": 12612448,
-    "totalTriangles": 689685,
+    "glbBytes": 12619032,
+    "totalTriangles": 689945,
     "solidCount": 1182
   },
   "ev": {
@@ -224,6 +224,14 @@
     "conductorsPerSlot": 8,
     "sections": {
       "EvMotor": [
+        -1.0,
+        -0.062,
+        0.002,
+        1.0,
+        0.136,
+        1.0
+      ],
+      "EvEndShield": [
         -1.0,
         -0.062,
         0.002,
@@ -247,6 +255,14 @@
         1.0,
         1.0
       ],
+      "HvCables": [
+        -1.0,
+        -1.0,
+        0.066,
+        1.0,
+        1.0,
+        1.0
+      ],
       "InverterCover": [
         -1.0,
         0.19,
@@ -256,8 +272,8 @@
         1.0
       ]
     },
-    "glbBytes": 8943176,
-    "totalTriangles": 339546,
+    "glbBytes": 9068556,
+    "totalTriangles": 345454,
     "solidCount": 1117
   },
   "wheel": {

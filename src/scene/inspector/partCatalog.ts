@@ -54,6 +54,7 @@ function matchKey(rawName: string): string | null {
   if (/^Wheel_[LR]_Tire$/i.test(n)) return 'WheelTire';
   if (/^Wheel_[LR]$/i.test(n)) return 'Wheel';
   if (/^Rotor_[LR](_Hat)?$/i.test(n)) return 'BrakeRotor';
+  if (/^EvEndShield/i.test(n)) return 'EvMotor';
   if (/^Inverter(?!Cover)/i.test(n)) return 'InverterInternals';
   if (/^Caliper_[LR]$/i.test(n)) return 'Caliper';
   if (/^Upright_[LR]$/i.test(n)) return 'Upright';

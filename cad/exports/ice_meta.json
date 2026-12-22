@@ -207,8 +207,8 @@
       -0.19
     ]
   },
-  "glbBytes": 12612448,
-  "totalTriangles": 689685,
+  "glbBytes": 12619032,
+  "totalTriangles": 689945,
   "solidCount": 1182,
   "volumesMm3": {
     "CylinderHead": 4842961.5,
@@ -221,7 +221,7 @@
     "FuelInjectorPlugs": 12472.1,
     "TurboManifold": 275534.5,
     "TurboHousing": 368138.4,
-    "TurboCompressor": 152189.9,
+    "TurboCompressor": 150244.7,
     "TurboWastegate": 51679.9,
     "TurboOilFeed": 98101.7,
     "TurboWheel": 36148.2,

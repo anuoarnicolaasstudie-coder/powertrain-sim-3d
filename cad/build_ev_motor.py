@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from assembly_build import build_nodes, report_audit, write_assembly  # noqa: E402
-from ev_housing import HOUSING_CUT_Y, INV_RIM  # noqa: E402
+from ev_housing import CABLE_CUT_Z, HOUSING_CUT_Y, INV_RIM  # noqa: E402
 from ev_params import *  # noqa: E402,F403
 from export_utils import audit_nodes_in_memory  # noqa: E402
 
@@ -33,6 +33,7 @@ MOVING = ("Rotor", "RotorMagnets")
 def runtime_metadata() -> dict:
     """Machine constants and section planes used by the R3F scene."""
     far = 1.0
+    opening = [-far, HOUSING_CUT_Y * 1e-3, CUT * 1e-3, far, (INVERTER_FLOOR - 14.0) * 1e-3, far]
     quarter = [-far, CUT * 1e-3, CUT * 1e-3, far, far, far]
     return {
         "displayScale": DISPLAY_SCALE,
@@ -45,9 +46,11 @@ def runtime_metadata() -> dict:
         "slotCount": SLOTS,
         "conductorsPerSlot": LAYERS,
         "sections": {
-            "EvMotor": [-far, HOUSING_CUT_Y * 1e-3, CUT * 1e-3, far, 0.136, far],
+            "EvMotor": opening,
+            "EvEndShield": opening,
             "StatorCore": quarter,
             "CopperHairpins": quarter,
+            "HvCables": [-far, -far, CABLE_CUT_Z * 1e-3, far, far, far],
             "InverterCover": [-far, (INV_RIM + 14.0) * 1e-3, -0.074, far, far, far],
         },
     }

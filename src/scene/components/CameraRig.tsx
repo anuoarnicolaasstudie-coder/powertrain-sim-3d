@@ -52,6 +52,7 @@ export function getPresetGoal(
   if (id === 'chassis') {
     return { pos: new THREE.Vector3(5.85, 2.65, 6.4), target: new THREE.Vector3(0.55, 0.58, 0) };
   }
+  if (exploded) return { pos: new THREE.Vector3(6.6, 3.5, 6.7), target: new THREE.Vector3(0.5, 0.72, 0) };
   return { pos: new THREE.Vector3(5.5, 3.2, 5.9), target: new THREE.Vector3(0, 0.62, 0) };
 }
 

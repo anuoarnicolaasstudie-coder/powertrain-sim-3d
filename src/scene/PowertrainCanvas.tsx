@@ -6,6 +6,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { PowertrainMode, SimState } from '../types/powertrain';
 import type { CustomAssetEntry, HybridModelValidation, ModelSlotId } from './assets/modelRegistry';
 import { StudioLighting } from './components/StudioLighting';
+import { AmbientOcclusion } from './components/AmbientOcclusion';
 import { HybridIceEngine } from './components/HybridIceEngine';
 import { HybridEvMotor } from './components/HybridEvMotor';
 import { DrivelineMesh } from './components/DrivelineMesh';
@@ -103,7 +104,7 @@ export function PowertrainCanvas({
   }, [inspectedPart]);
 
   useEffect(() => {
-    if (activeCam !== 'iso') cameraGoalRef.current = getPresetGoal(activeCam, exploded, mode);
+    cameraGoalRef.current = getPresetGoal(activeCam, exploded, mode);
   }, [exploded, activeCam, mode]);
 
   const s = simStateRef.current;
@@ -134,8 +135,9 @@ export function PowertrainCanvas({
         camera={{ position: [5.5, 3.2, 5.9], fov: 40, near: 0.1, far: 100 }}
         onPointerMissed={() => setSelectedPart(null)}
       >
-        <color attach="background" args={['#181818']} />
+        {/* No scene background: the #181818 page shows through, untouched by tone mapping */}
         <StudioLighting />
+        <AmbientOcclusion />
 
         <InspectorSceneGroup
           selectedPart={selectedPart}

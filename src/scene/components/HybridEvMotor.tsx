@@ -23,8 +23,9 @@ const EXPLODE_OFFSETS: ExplodeOffsets = {
   InverterCover: [0, 0.12, 0],
   InverterInternals: [0, 0.045, 0],
   HvCables: [0.06, 0.03, 0],
-  Rotor: [0.36, 0, 0],
-  ResolverStator: [0.36, 0, 0],
+  EvEndShield: [0.31, 0, 0],
+  ResolverStator: [0.27, 0, 0],
+  Rotor: [0.22, 0, 0],
 };
 /** Cradle beams under the four cast mounting feet. */
 const MOTOR_CRADLES = [-0.297, 0.297].map((x) => ({ x, topY: -0.485, halfSpan: 0.24 }));

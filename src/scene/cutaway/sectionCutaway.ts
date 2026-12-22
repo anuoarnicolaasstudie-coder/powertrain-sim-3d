@@ -43,7 +43,8 @@ function createGhostMaterial(region: SectionRegion): THREE.ShaderMaterial {
         if (any(lessThan(vPos, uMin)) || any(greaterThan(vPos, uMax))) discard;
         float facing = abs(dot(normalize(vNrm), normalize(vView)));
         float rim = pow(1.0 - facing, 3.0);
-        gl_FragColor = vec4(uTint, 0.012 + 0.17 * rim);
+        gl_FragColor = vec4(uTint * 0.6, 0.012 + 0.17 * rim);
+        #include <colorspace_fragment>
       }`,
   });
 }

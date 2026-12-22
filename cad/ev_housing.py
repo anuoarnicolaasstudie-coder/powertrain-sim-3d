@@ -12,8 +12,11 @@ BELL_X = -205.0
 BELL_R, BELL_BOLT_R, BELL_BOLTS = 158.0, 150.0, 10
 INV = (-168.0, 122.0, 92.0)  # x0, x1, half width of the inverter bay
 INV_RIM = 176.0  # parting plane between tray and cover
-SIDE_BOSS = (70.0, 48.0)
+SIDE_BOSS = (39.6, 48.0)  # HV terminals, directly above the ends of the chassis battery feeders
+BOSS_Z = 170.0
+FEEDER_Z = 190.6  # plane of the battery feeders (chassis z = 505 at display scale)
 PORT_X = (-130.0, 116.0)
+CABLE_CUT_Z = 66.0
 HOUSING_CUT_Y = -62.0
 
 
@@ -36,8 +39,8 @@ def _barrel() -> tuple[Part, Part]:
         for s in (-1, 1):
             feet.append(poly_x([(-183, s * 62), (-183, s * 116), (-168, s * 116), (-88, s * 121), (-100, s * 60), (-140, s * 40)], a - 20, a + 20))
     pads = [box(a - 24, a + 24, -183.0, -170.0, *sorted((s * 56.0, s * 122.0))) for a in (-112.0, 112.0) for s in (-1, 1)]
-    boss = [rod((*SIDE_BOSS, s * 110.0), (*SIDE_BOSS, s * 154.0), 24.0) for s in (-1, 1)]
-    boss += [box(SIDE_BOSS[0] - 30, SIDE_BOSS[0] + 30, 26.0, 70.0, *sorted((s * 124.0, s * 148.0))) for s in (-1, 1)]
+    boss = [rod((*SIDE_BOSS, s * 110.0), (*SIDE_BOSS, s * BOSS_Z), 24.0) for s in (-1, 1)]
+    boss += [box(SIDE_BOSS[0] - 30, SIDE_BOSS[0] + 30, 26.0, 70.0, *sorted((s * 124.0, s * 158.0))) for s in (-1, 1)]
     ports = [rod((a, 52.0, -110.0), (a, 52.0, -152.0), 12.0) for a in PORT_X]
     lug = [cut(poly_x([(110, 78), (110, 112), (160, 112), (168, 100), (160, 88)], a - 7, a + 7), [cx(8.0, a - 9, a + 9, 152.0, 100.0)]) for a in (140.0,)]
     body = fuse([shell, tray] + rings + axial + flanges + feet + pads + boss + ports + lug)
@@ -45,10 +48,10 @@ def _barrel() -> tuple[Part, Part]:
     bay = poly_y([(ix0 + 7, -iz + 7), (ix1 - 7, -iz + 7), (ix1 - 7, iz - 7), (ix0 + 7, iz - 7)], INVERTER_FLOOR, 200.0, 6.0)
     cuts = [bay, cx(R_JACKET, x0 - 1, x1 + 1)]
     cuts += [box(LEAD_X - 9.0, LEAD_X + 9.0, 100.0, 170.0, z - 11.0, z + 11.0) for z in PHASE_Z]
-    cuts += [rod((*SIDE_BOSS, s * 100.0), (*SIDE_BOSS, s * 160.0), 15.0) for s in (-1, 1)]
+    cuts += [rod((*SIDE_BOSS, s * 100.0), (*SIDE_BOSS, s * (BOSS_Z + 6.0)), 15.0) for s in (-1, 1)]
     cuts += [rod((a, 52.0, -100.0), (a, 52.0, -160.0), 6.0) for a in PORT_X]
     cuts += [rod((a, -190.0, s * 104.0), (a, -166.0, s * 104.0), 6.0) for a in (-112.0, 112.0) for s in (-1, 1)]
-    cuts += [cx(4.2, a, b, y, z) for a, b in ((x0 - 1, x0 + 20), (x1 - 20, x1 + 1)) for y, z in _polar(R_HOUSING + 1.5, 14, 0.12)]
+    cuts += [cx(4.2, a, b, y, z) for a, b in ((x0 - 1, x0 + 20), (x1 - 10.6, x1 + 1)) for y, z in _polar(R_HOUSING + 1.5, 14, 0.12)]
     body = cut(body, cuts)
     sleeve = cx(R_JACKET - 0.02, x0 + 6.0, x1 - 6.0, r_in=R_SLEEVE)
     grooves = [cx(R_JACKET + 1, a, a + 13.0, r_in=R_SLEEVE + 1.6) for a in (-104.0 + 17.6 * i for i in range(12))]
@@ -102,12 +105,12 @@ def housing_nodes() -> list[NodeSpec]:
     skin = [FaceRule("machinedAluminum", "plane", (BELL_X, 0, 0), X), FaceRule("machinedAluminum", "plane", (x0, 0, 0), X),
             FaceRule("machinedAluminum", "plane", (x1, 0, 0), X), FaceRule("machinedAluminum", "plane", (0, INV_RIM, 0), Y),
             FaceRule("machinedAluminum", "plane", (0, INVERTER_FLOOR, 0), Y), FaceRule("machinedAluminum", "plane", (0, -183.0, 0), Y)]
-    skin += [FaceRule("machinedAluminum", "plane", (0, 0, s * 154.0), Z) for s in (-1, 1)]
+    skin += [FaceRule("machinedAluminum", "plane", (0, 0, s * BOSS_Z), Z) for s in (-1, 1)]
     skin += [FaceRule("machinedAluminum", "plane", (0, 0, -152.0), Z), FaceRule("machinedAluminum", "cyl", radius=40.02, normal=X)]
-    bolts_ = bolts([(x0 + 11.0, y, z) for y, z in _polar(R_HOUSING + 1.5, 14, 0.12) if not (y > 88 and abs(z) < 104)], X, 6)
-    bolts_ += bolts([(x1 + 9.0, y, z) for y, z in _polar(R_HOUSING + 1.5, 14, 0.12)], X, 6)
-    bolts_ += bolts([(X_NDE + 11.0, y, z) for y, z in _polar(52.5, 6, 0.4)], X, 5)
-    bolts_ += bolts([(-195.0, y, z) for y, z in _polar(BELL_BOLT_R, BELL_BOLTS)], X, 7, "socket")
+    front = bolts([(x1 + 9.0, y, z) for y, z in _polar(R_HOUSING + 1.5, 14, 0.12)], X, 6)
+    front += bolts([(X_NDE + 11.0, y, z) for y, z in _polar(52.5, 6, 0.4)], X, 5)
+    rear = bolts([(x0 + 11.0, y, z) for y, z in _polar(R_HOUSING + 1.5, 14, 0.12) if not (y > 88 and abs(z) < 104)], X, 6)
+    rear += bolts([(-195.0, y, z) for y, z in _polar(BELL_BOLT_R, BELL_BOLTS)], X, 7, "socket")
     ports = []
     for a in PORT_X:
         tip = Pos(a, 52.0, -152.0) * Rot(0, 180, 0)
@@ -116,12 +119,12 @@ def housing_nodes() -> list[NodeSpec]:
     plug = [cx(9.5, X_NDE + 4.0, X_NDE + 20.0, 0.0, 92.0) - cx(7.4, X_NDE + 9.0, X_NDE + 21.0, 0.0, 92.0)]
     pins = [cx(0.9, X_NDE + 8.0, X_NDE + 17.0, y, 92.0 + z) for y, z in _polar(4.2, 6)]
     seal = [cx(26.0, -204.5, -196.5, r_in=19.1), cx(R_JACKET - 0.05, -117.4, -114.6, r_in=R_JACKET - 2.35), cx(R_JACKET - 0.05, 114.6, 117.4, r_in=R_JACKET - 2.35)]
-    parts = [MaterialPart("dieCastAluminum", [body, de, nde], skin), MaterialPart("machinedAluminum", [sleeve, cover]),
-             MaterialPart("matteCarbonRubber", seal)]
-    loose = [MaterialPart("zincPlated", bolts_), MaterialPart("machinedAluminum", ports), MaterialPart("glassNylon", plug),
-             MaterialPart("warmBrass", pins)]
     removed = box(-300.0, 300.0, HOUSING_CUT_Y, INVERTER_FLOOR - 14.0, CUT, 300.0)
-    return _section("EvMotor", parts, loose, removed, [((0, HOUSING_CUT_Y, 0), Y), ((0, 0, CUT), Z), ((0, INVERTER_FLOOR - 14.0, 0), Y)])
+    planes = [((0, HOUSING_CUT_Y, 0), Y), ((0, 0, CUT), Z), ((0, INVERTER_FLOOR - 14.0, 0), Y)]
+    main = [MaterialPart("dieCastAluminum", [body, de], skin), MaterialPart("machinedAluminum", [sleeve]), MaterialPart("matteCarbonRubber", seal)]
+    shield = [MaterialPart("dieCastAluminum", [nde], skin), MaterialPart("machinedAluminum", [cover])]
+    return (_section("EvMotor", main, [MaterialPart("zincPlated", rear), MaterialPart("machinedAluminum", ports)], removed, planes)
+            + _section("EvEndShield", shield, [MaterialPart("zincPlated", front), MaterialPart("glassNylon", plug), MaterialPart("warmBrass", pins)], removed, planes))
 
 
 # --------------------------------------------------------------------------- inverter
@@ -252,17 +255,21 @@ def cable_nodes() -> list[NodeSpec]:
     x1 = INV[1] + 5.0
     cables, glands, rings = [], [], []
     for s in (-1, 1):
-        elbow = (SIDE_BOSS[0], SIDE_BOSS[1], 168.0 * s)
-        run = bent_tube([(x1 + 14.0, 206.0, 48.0 * s), (x1 + 46.0, 206.0, 48.0 * s), (x1 + 46.0, 152.0, 168.0 * s),
+        elbow = (SIDE_BOSS[0], SIDE_BOSS[1], FEEDER_Z * s)
+        run = bent_tube([(x1 + 14.0, 206.0, 48.0 * s), (x1 + 46.0, 206.0, 48.0 * s), (x1 + 46.0, 152.0, FEEDER_Z * s),
                          (elbow[0], 124.0, elbow[2]), (elbow[0], 70.0, elbow[2])], 26.0, 7.4)
         glands += [cx(11.6, x1 + 0.1, x1 + 14.0, 206.0, 48.0 * s, r_in=7.45), cx(13.5, x1 + 4.0, x1 + 9.0, 206.0, 48.0 * s, r_in=11.6)]
         rings.append(cx(10.4, x1 - 8.0, x1, 206.0, 48.0 * s, r_in=7.5))
-        lugs = [rod((*SIDE_BOSS, s * 154.1), (*SIDE_BOSS, s * 160.0), 21.0), rod((*SIDE_BOSS, s * 160.0), (*SIDE_BOSS, s * 176.0), 15.5)]
-        lugs += [rod(elbow, (elbow[0], 78.0, elbow[2]), 11.0), rod((elbow[0], 70.0, elbow[2]), (elbow[0], 84.0, elbow[2]), 9.0)]
+        lugs = [rod((*SIDE_BOSS, s * (BOSS_Z + 0.1)), (*SIDE_BOSS, s * (BOSS_Z + 6.0)), 21.0), rod((*SIDE_BOSS, s * (BOSS_Z + 6.0)), (*SIDE_BOSS, s * 204.0), 15.5)]
+        lugs += [rod((elbow[0], 24.0, elbow[2]), (elbow[0], 78.0, elbow[2]), 11.0), rod((elbow[0], 70.0, elbow[2]), (elbow[0], 84.0, elbow[2]), 9.0)]
         cables.append(fuse([run] + lugs))
-    screws = bolts([(SIDE_BOSS[0] + 17.5 * math.cos(a), SIDE_BOSS[1] + 17.5 * math.sin(a), s * 160.0) for s in (-1, 1) for a in (0.8, 2.4, 3.9, 5.5)], Z, 4, "socket")
+    screws = bolts([(SIDE_BOSS[0] + 17.5 * math.cos(a), SIDE_BOSS[1] + 17.5 * math.sin(a), s * (BOSS_Z + 6.0)) for s in (-1, 1) for a in (0.8, 2.4, 3.9, 5.5)], Z, 4, "socket")
     fixed = []
     for i, b in enumerate(screws):
-        fixed.append(b if i >= 4 else b.mirror(Plane.XY.offset(-160.0)))
-    return [NodeSpec("HvCables", deflection_mm=0.2, angular_deflection_rad=0.26, parts=[
-        MaterialPart("safetyOrangeHv", cables + rings), MaterialPart("machinedAluminum", glands), MaterialPart("zincPlated", fixed)])]
+        fixed.append(b if i >= 4 else b.mirror(Plane.XY.offset(-BOSS_Z - 6.0)))
+    # The cable on the opened side ends in a cut stub, otherwise its connector would float where the housing was
+    parts = [MaterialPart("safetyOrangeHv", cables + rings), MaterialPart("machinedAluminum", glands)]
+    removed = box(-300.0, 300.0, -300.0, 300.0, CABLE_CUT_Z, 300.0)
+    nodes = _section("HvCables", parts, [MaterialPart("zincPlated", fixed)], removed, [])
+    nodes[1].section_rules = [FaceRule("brushedCopper", "plane", (0, 0, CABLE_CUT_Z), Z)]
+    return nodes

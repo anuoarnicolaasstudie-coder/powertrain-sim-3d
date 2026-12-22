@@ -45,5 +45,5 @@
   "brightMagnet": { "label": "Nickel-Plated NdFeB Magnets", "color": "#dfe3e8", "metalness": 0.96, "roughness": 0.16, "surface": "none" },
   "filterWhite": { "label": "Powder-Coated Filter Can", "color": "#d8dadb", "metalness": 0.15, "roughness": 0.34, "surface": "none" },
   "labelBlue": { "label": "Printed Filter Band", "color": "#1d4f91", "metalness": 0.1, "roughness": 0.36, "surface": "none" },
-  "sectionPaint": { "label": "Sectioned Face (Display Red)", "color": "#c4140c", "metalness": 0.0, "roughness": 0.5, "surface": "none" }
+  "sectionPaint": { "label": "Sectioned Face (Display Red)", "color": "#b0100a", "metalness": 0.0, "roughness": 0.88, "surface": "none" }
 }
