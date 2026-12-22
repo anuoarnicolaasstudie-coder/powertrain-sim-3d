@@ -33,8 +33,8 @@ export function getPresetGoal(
   }
   if (id === 'turbo') {
     return {
-      pos: new THREE.Vector3(2.45 + dx, 1.5, -2.35),
-      target: new THREE.Vector3(1.4 + dx, 0.9, -0.58),
+      pos: new THREE.Vector3(2.75 + dx, 1.62, exploded ? -2.35 : -1.95),
+      target: new THREE.Vector3(1.74 + dx, 1.08, exploded ? -0.72 : -0.42),
     };
   }
   if (id === 'engine') {

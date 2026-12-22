@@ -49,6 +49,12 @@ vec4 surfNoise(vec3 x) {
     du * vec3(k1 + k4 * u.y + k6 * u.z + k7 * u.y * u.z, k2 + k5 * u.z + k4 * u.x + k7 * u.z * u.x, k3 + k6 * u.x + k5 * u.y + k7 * u.x * u.y),
     a + k1 * u.x + k2 * u.y + k3 * u.z + k4 * u.x * u.y + k5 * u.y * u.z + k6 * u.z * u.x + k7 * u.x * u.y * u.z);
 }
+// Rotates the noise lattice off the casting axes so that flat faces do not show its grid
+const mat3 SURF_TILT = mat3(0.36, 0.48, -0.80, -0.80, 0.60, 0.0, 0.48, 0.64, 0.60);
+vec4 surfGrain(vec3 x) {
+  vec4 g = surfNoise(SURF_TILT * x);
+  return vec4(g.xyz * SURF_TILT, g.w);
+}
 float surfFade(float freq, float px) { return 1.0 - smoothstep(0.10, 0.42, freq * px); }`;
 
 /** Computes `surfGrad` (bump gradient), `surfRough` (roughness offset) and tints diffuseColor. */
@@ -60,12 +66,12 @@ float surfRough = 0.0;
   float px = length(fwidth(p)) * 0.6;
 #if SURFACE_ID == 1 || SURFACE_ID == 2
   float coarse = SURFACE_ID == 1 ? 1.0 : 1.9;
-  vec4 g1 = surfNoise(p * 1.15 * coarse), g2 = surfNoise(p * 0.42 * coarse + 31.0);
-  float f1 = surfFade(1.15 * coarse, px), f2 = surfFade(0.42 * coarse, px);
+  vec4 g1 = surfGrain(p * 2.3 * coarse), g2 = surfGrain(p * 0.85 * coarse + 31.0);
+  float f1 = surfFade(2.3 * coarse, px), f2 = surfFade(0.85 * coarse, px);
   float amp = SURFACE_ID == 1 ? 1.0 : 0.42;
-  surfGrad = amp * (g1.xyz * 0.30 * f1 + g2.xyz * 0.16 * f2);
+  surfGrad = amp * (g1.xyz * 0.20 * f1 + g2.xyz * 0.10 * f2);
   surfRough = amp * ((g1.w - 0.5) * 0.16 * f1 + (g2.w - 0.5) * 0.10);
-  diffuseColor.rgb *= 1.0 + amp * (surfNoise(p * 0.045).w - 0.5) * 0.16;
+  diffuseColor.rgb *= 1.0 + amp * (surfGrain(p * 0.045).w - 0.5) * 0.12;
 #elif SURFACE_ID == 3
   vec3 an = abs(n);
   vec2 q = an.y > an.x && an.y > an.z ? p.xz : (an.x > an.z ? p.yz : p.xy);
@@ -86,8 +92,8 @@ float surfRough = 0.0;
   surfGrad = fade * 0.10 * (cos(h1 * 3.0) * (t * 0.9 + vec3(0, 2, 0)) + cos(h2 * 3.0) * (t * 0.9 - vec3(0, 2, 0)));
   surfRough = (sin(h1 * 0.8) * sin(h2 * 0.8)) * 0.05;
 #elif SURFACE_ID == 6
-  vec4 c1 = surfNoise(p * 0.95), c2 = surfNoise(p * 1.9 + 17.0);
-  float f1 = surfFade(0.95, px), f2 = surfFade(1.9, px);
+  vec4 c1 = surfGrain(p * 1.3), c2 = surfGrain(p * 2.7 + 17.0);
+  float f1 = surfFade(1.3, px), f2 = surfFade(2.7, px);
   surfGrad = -sign(c1.w - 0.5) * c1.xyz * 0.85 * f1 - sign(c2.w - 0.5) * c2.xyz * 0.45 * f2;
   float ridge = 1.0 - abs(c1.w - 0.5) * 2.0;
   diffuseColor.rgb *= mix(1.0, 0.80 + 0.28 * ridge, f1);

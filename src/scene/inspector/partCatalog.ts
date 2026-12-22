@@ -25,17 +25,22 @@ const STATIC_SPECS = buildStaticPartSpecs(
   cadMeta.ev.statorOdMm,
   cadMeta.ev.rotorOdMm,
   cadMeta.ev.poleCount,
+  cadMeta.ev.slotCount,
   cadMeta.wheel.tireRadiusMm * 2,
 );
 
+/** Museum-cutaway twins (`Block_Section`…) report as the part they belong to. */
+const partName = (rawName: string): string => rawName.trim().replace(/_Section$/, '');
+
 function matchKey(rawName: string): string | null {
-  const n = rawName.trim();
+  const n = partName(rawName);
   if (!n) return null;
   if (STATIC_SPECS[n]) return n;
   if (/^Piston_\d+$/i.test(n)) return 'Piston';
   if (/^ConRod_\d+$/i.test(n)) return 'ConRod';
+  if (/^ValveSpring_/i.test(n)) return 'ValveSpring';
   if (/^Valve_/i.test(n)) return 'Valve';
-  if (/^Synchro_/i.test(n)) return 'Synchro';
+  if (/^(Synchro|BlockerRings)_/i.test(n)) return 'Synchro';
   if (/^ShiftFork_/i.test(n)) return 'ShiftFork';
   if (/^(MainGear|CounterGear)_\d+$/i.test(n)) {
     return n.startsWith('Main') ? 'OutputShaft' : 'CounterShaft';
@@ -49,12 +54,15 @@ function matchKey(rawName: string): string | null {
   if (/^Wheel_[LR]_Tire$/i.test(n)) return 'WheelTire';
   if (/^Wheel_[LR]$/i.test(n)) return 'Wheel';
   if (/^Rotor_[LR](_Hat)?$/i.test(n)) return 'BrakeRotor';
-  if (/^Inverter(Coldplate|SiCModules|Caps|GatePcb)$/i.test(n)) return 'InverterInternals';
+  if (/^Inverter(?!Cover)/i.test(n)) return 'InverterInternals';
   if (/^Caliper_[LR]$/i.test(n)) return 'Caliper';
   if (/^Upright_[LR]$/i.test(n)) return 'Upright';
   if (/^Turbo(Housing|Compressor|Wastegate|OilFeed)/i.test(n)) return 'TurboHousing';
   if (/^TurboWheel/i.test(n)) return 'TurboWheel';
-  if (/^OilDipstick/i.test(n)) return 'Accessories';
+  if (/^Pulley/i.test(n)) return 'Accessories';
+  if (/^(TimingChain|ChainLink)/i.test(n)) return 'TimingDrive';
+  if (/^FuelInjector/i.test(n)) return 'FuelSystem';
+  if (/^SumpDrain/i.test(n)) return 'OilPan';
   if (/^ChassisSubframe/i.test(n)) return 'ChassisSubframe';
   if (/^ChassisMonocoque/i.test(n)) return 'ChassisMonocoque';
   if (/^RearSusp_[LR]/i.test(n)) return 'RearSusp';
@@ -71,7 +79,7 @@ export function resolveInspectablePartName(
   let cur = obj as { name?: string; parent?: { name?: string; parent?: unknown } | null } | null;
   while (cur) {
     if (cur.name && matchKey(cur.name)) {
-      return cur.name;
+      return partName(cur.name);
     }
     cur = (cur.parent as typeof cur) ?? null;
   }

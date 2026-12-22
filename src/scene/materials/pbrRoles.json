@@ -9,7 +9,7 @@
   "mirrorSteel": { "label": "Ground & Polished Steel Journal", "color": "#e6e9ed", "metalness": 0.98, "roughness": 0.09, "surface": "none" },
   "groundSteel": { "label": "Ground Alloy Steel", "color": "#bfc5cc", "metalness": 0.96, "roughness": 0.21, "surface": "turned" },
   "forgedSteel": { "label": "Forged 4340 Steel", "color": "#6d727a", "metalness": 0.86, "roughness": 0.45, "surface": "castFine" },
-  "carburizedGear": { "label": "Carburized 8620 Gear Steel", "color": "#8a9098", "metalness": 0.95, "roughness": 0.25, "surface": "none" },
+  "carburizedGear": { "label": "Carburized 8620 Gear Steel", "color": "#8a9098", "metalness": 0.95, "roughness": 0.34, "surface": "none" },
   "blackOxide": { "label": "Black-Oxide Steel", "color": "#2b2d31", "metalness": 0.78, "roughness": 0.42, "surface": "none" },
   "springSteel": { "label": "Shot-Peened Chrome-Silicon Spring", "color": "#8f959d", "metalness": 0.92, "roughness": 0.31, "surface": "none" },
   "zincPlated": { "label": "Zinc-Plated Fastener", "color": "#c6c9c8", "metalness": 0.93, "roughness": 0.3, "surface": "none" },

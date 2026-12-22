@@ -12,14 +12,29 @@ import {
 } from '../assets/modelRegistry';
 import { useHybridGltf } from '../assets/useHybridGltf';
 import { prepareLoadedSceneMaterials } from '../materials/materialTuning';
+import { applySectionCutaway, applyTranslucentCutaway, hasSections } from '../cutaway/sectionCutaway';
+import { dampExplodedParts, type ExplodeOffsets } from '../cutaway/explodeParts';
 import { EvMotorMesh } from './EvMotorMesh';
+import { StudioPlinth } from './StudioPlinth';
 import { StatorFluxField, type StatorFluxFieldHandle } from './ev/StatorFluxField';
+
+/** Exploded-view offsets in motor metres: lid and power stage lift off, the rotor draws out of the stator. */
+const EXPLODE_OFFSETS: ExplodeOffsets = {
+  InverterCover: [0, 0.12, 0],
+  InverterInternals: [0, 0.045, 0],
+  HvCables: [0.06, 0.03, 0],
+  Rotor: [0.36, 0, 0],
+  ResolverStator: [0.36, 0, 0],
+};
+/** Cradle beams under the four cast mounting feet. */
+const MOTOR_CRADLES = [-0.297, 0.297].map((x) => ({ x, topY: -0.485, halfSpan: 0.24 }));
 
 interface HybridEvMotorProps {
   simStateRef: React.MutableRefObject<SimState>;
   timeScale: number;
   paused: boolean;
   cutaway: boolean;
+  exploded?: boolean;
   targetX: number;
   peakTorqueNm: number;
   asset?: CustomAssetEntry;
@@ -31,6 +46,7 @@ export function HybridEvMotor({
   timeScale,
   paused,
   cutaway,
+  exploded = false,
   targetX,
   peakTorqueNm,
   asset,
@@ -48,26 +64,8 @@ export function HybridEvMotor({
   useEffect(() => {
     if (!loaded) return;
     prepareLoadedSceneMaterials(loaded.scene);
-    loaded.scene.traverse((obj) => {
-      const mesh = obj as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      const lower = (obj.name || obj.parent?.name || '').toLowerCase();
-      if (
-        lower.includes('evmotor') ||
-        lower.includes('invertercover') ||
-        lower.includes('housing') ||
-        lower.includes('statorcore')
-      ) {
-        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-        mats.forEach((m) => {
-          const std = m as THREE.MeshStandardMaterial;
-          std.transparent = cutaway;
-          std.opacity = cutaway ? (lower.includes('statorcore') ? 0.24 : 0.18) : 1;
-          std.depthWrite = !cutaway;
-          std.needsUpdate = true;
-        });
-      }
-    });
+    if (hasSections(loaded.nodes)) applySectionCutaway(loaded.nodes, cadMeta.ev.sections, cutaway);
+    else applyTranslucentCutaway(loaded.scene, /evmotor|invertercover|housing|statorcore/i, cutaway);
   }, [loaded, cutaway]);
 
   useFrame((_, rawDelta) => {
@@ -76,6 +74,7 @@ export function HybridEvMotor({
       rootRef.current.position.x = THREE.MathUtils.damp(rootRef.current.position.x, targetX, 8, dt);
     }
     if (!loaded) return;
+    if (!isCustom) dampExplodedParts(loaded.nodes, EXPLODE_OFFSETS, exploded, dt);
 
     const s = simStateRef.current;
     const { engineVis } = computeVisualOmegas(
@@ -84,8 +83,9 @@ export function HybridEvMotor({
 
     rotorAngleRef.current = (rotorAngleRef.current + engineVis * dt) % (Math.PI * 200);
     const rotor = loaded.nodes.Rotor;
-    if (rotor) rotor.rotation.x = rotorAngleRef.current;
-    fluxRef.current?.update(rotorAngleRef.current, s.engineTorqueNm, peakTorqueNm);
+    // Clockwise seen from the front, like the crankshaft, so the same gearbox drives the car forward
+    if (rotor) rotor.rotation.x = -rotorAngleRef.current;
+    fluxRef.current?.update(-rotorAngleRef.current, s.engineTorqueNm, peakTorqueNm);
   });
 
   if (!loaded || (loaded.validation && !loaded.validation.valid)) {
@@ -101,26 +101,17 @@ export function HybridEvMotor({
     );
   }
 
-  const fluxRadiusM = (cadMeta.ev.rotorOdMm * 0.5 + 3.0) * 0.001;
+  const fluxRadiusM = (cadMeta.ev.rotorOdMm + cadMeta.ev.airGapMm) * 0.0005;
 
   return (
     <group ref={rootRef} position={[targetX, POWERTRAIN_Y + (asset?.offsetY ?? 0), 0]}>
       <primitive object={loaded.scene} scale={rootScale} />
-      {!isCustom && (
+      {!isCustom && !exploded && (
         <group scale={rootScale}>
           <StatorFluxField ref={fluxRef} radius={fluxRadiusM} length={0.185} poles={cadMeta.ev.poleCount} />
         </group>
       )}
-      <mesh position={[0, -POWERTRAIN_Y + 0.015, 0]} receiveShadow>
-        <boxGeometry args={[0.96, 0.03, 0.74]} />
-        <meshStandardMaterial color="#202020" metalness={0.68} roughness={0.44} />
-      </mesh>
-      {[-0.28, 0.28].map((mx, idx) => (
-        <mesh key={`evstand-${idx}`} position={[mx, -0.57, 0]} castShadow>
-          <boxGeometry args={[0.12, 0.18, 0.56]} />
-          <meshStandardMaterial color="#303030" metalness={0.75} roughness={0.38} />
-        </mesh>
-      ))}
+      <StudioPlinth size={[1.12, 0.84]} cradles={MOTOR_CRADLES} />
     </group>
   );
 }

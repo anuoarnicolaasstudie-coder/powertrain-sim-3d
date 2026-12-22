@@ -215,12 +215,50 @@
   "ev": {
     "displayScale": 2.65,
     "statorOdMm": 251.0,
-    "rotorOdMm": 155.0,
+    "statorBoreMm": 161.0,
+    "rotorOdMm": 159.4,
+    "airGapMm": 0.8,
+    "stackLengthMm": 204.0,
     "poleCount": 8,
-    "slotCount": 36,
-    "glbBytes": 1501948,
-    "totalTriangles": 83036,
-    "solidCount": 122
+    "slotCount": 48,
+    "conductorsPerSlot": 8,
+    "sections": {
+      "EvMotor": [
+        -1.0,
+        -0.062,
+        0.002,
+        1.0,
+        0.136,
+        1.0
+      ],
+      "StatorCore": [
+        -1.0,
+        0.002,
+        0.002,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "CopperHairpins": [
+        -1.0,
+        0.002,
+        0.002,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "InverterCover": [
+        -1.0,
+        0.19,
+        -0.074,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "glbBytes": 8943176,
+    "totalTriangles": 339546,
+    "solidCount": 1117
   },
   "wheel": {
     "displayScale": 1.412698,
@@ -234,6 +272,7 @@
     "displayScale": 2.0,
     "centerDistMm": 128.0,
     "centerDistSceneM": 0.256,
+    "helixDeg": 27.0,
     "primaryRatio": 1.5,
     "finalDriveRatio": 4.1,
     "driveshaftCenterX_Mm": -550.0,
@@ -318,9 +357,27 @@
         "targetRatio": 0.82
       }
     ],
-    "glbBytes": 1420308,
-    "totalTriangles": 79650,
-    "solidCount": 31
+    "sections": {
+      "GearboxHousing": [
+        -1.0,
+        -1.0,
+        0.003,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "DiffHousing": [
+        -1.0,
+        -1.0,
+        0.003,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "glbBytes": 6746396,
+    "totalTriangles": 266539,
+    "solidCount": 435
   },
   "chassis": {
     "displayScale": 1.0,

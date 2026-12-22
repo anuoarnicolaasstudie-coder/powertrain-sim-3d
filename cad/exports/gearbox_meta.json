@@ -2,6 +2,7 @@
   "displayScale": 2.0,
   "centerDistMm": 128.0,
   "centerDistSceneM": 0.256,
+  "helixDeg": 27.0,
   "primaryRatio": 1.5,
   "finalDriveRatio": 4.1,
   "driveshaftCenterX_Mm": -550.0,
@@ -86,279 +87,58 @@
       "targetRatio": 0.82
     }
   ],
-  "glbBytes": 4471380,
-  "totalTriangles": 120534,
-  "solidCount": 31,
-  "nodes": {
-    "GearboxHousing": {
-      "triangles": 24802,
-      "volumeMm3": 11618144.92,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "InputShaft": {
-      "triangles": 3712,
-      "volumeMm3": 298116.65,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "CounterShaft": {
-      "triangles": 7876,
-      "volumeMm3": 578306.79,
-      "pivotM": [
-        0.0,
-        -0.128,
-        0.0
-      ]
-    },
-    "CounterGear_1": {
-      "triangles": 536,
-      "volumeMm3": 53379.93,
-      "pivotM": [
-        0.0,
-        -0.128,
-        0.0
-      ]
-    },
-    "CounterGear_2": {
-      "triangles": 676,
-      "volumeMm3": 122650.45,
-      "pivotM": [
-        0.0,
-        -0.128,
-        0.0
-      ]
-    },
-    "CounterGear_3": {
-      "triangles": 2780,
-      "volumeMm3": 146752.46,
-      "pivotM": [
-        0.0,
-        -0.128,
-        0.0
-      ]
-    },
-    "CounterGear_4": {
-      "triangles": 2900,
-      "volumeMm3": 188710.63,
-      "pivotM": [
-        0.0,
-        -0.128,
-        0.0
-      ]
-    },
-    "CounterGear_5": {
-      "triangles": 2960,
-      "volumeMm3": 222619.69,
-      "pivotM": [
-        0.0,
-        -0.128,
-        0.0
-      ]
-    },
-    "CounterGear_6": {
-      "triangles": 3060,
-      "volumeMm3": 260352.46,
-      "pivotM": [
-        0.0,
-        -0.128,
-        0.0
-      ]
-    },
-    "OutputShaft": {
-      "triangles": 5404,
-      "volumeMm3": 523085.89,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "MainGear_1": {
-      "triangles": 3628,
-      "volumeMm3": 312766.99,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "MainGear_2": {
-      "triangles": 3508,
-      "volumeMm3": 219351.94,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "MainGear_3": {
-      "triangles": 3428,
-      "volumeMm3": 160057.12,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "MainGear_4": {
-      "triangles": 1312,
-      "volumeMm3": 154598.65,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "MainGear_5": {
-      "triangles": 1252,
-      "volumeMm3": 120118.33,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "MainGear_6": {
-      "triangles": 1212,
-      "volumeMm3": 89549.72,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "BlockerRings_12": {
-      "triangles": 1648,
-      "volumeMm3": 18119.75,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "BlockerRings_34": {
-      "triangles": 1648,
-      "volumeMm3": 18119.75,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "BlockerRings_56": {
-      "triangles": 1648,
-      "volumeMm3": 18119.75,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "Synchro_12": {
-      "triangles": 1768,
-      "volumeMm3": 37435.59,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "Synchro_34": {
-      "triangles": 1768,
-      "volumeMm3": 37435.59,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "Synchro_56": {
-      "triangles": 1768,
-      "volumeMm3": 37435.59,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "ShiftFork_12": {
-      "triangles": 700,
-      "volumeMm3": 21049.25,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "ShiftFork_34": {
-      "triangles": 684,
-      "volumeMm3": 19009.25,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "ShiftFork_56": {
-      "triangles": 704,
-      "volumeMm3": 21049.25,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "SelectorRails": {
-      "triangles": 5502,
-      "volumeMm3": 117636.62,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "Driveshaft": {
-      "triangles": 9582,
-      "volumeMm3": 439135.45,
-      "pivotM": [
-        -0.55,
-        0.0,
-        0.0
-      ]
-    },
-    "DiffHousing": {
-      "triangles": 6184,
-      "volumeMm3": 4814880.28,
-      "pivotM": [
-        -1.15,
-        0.0,
-        0.0
-      ]
-    },
-    "DiffPinion": {
-      "triangles": 3304,
-      "volumeMm3": 261571.04,
-      "pivotM": [
-        -1.065,
-        0.0,
-        0.0
-      ]
-    },
-    "DiffRingCarrier": {
-      "triangles": 14580,
-      "volumeMm3": 773152.02,
-      "pivotM": [
-        -1.15,
-        0.0,
-        0.0
-      ]
-    }
+  "sections": {
+    "GearboxHousing": [
+      -1.0,
+      -1.0,
+      0.003,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "DiffHousing": [
+      -1.0,
+      -1.0,
+      0.003,
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "glbBytes": 6746396,
+  "totalTriangles": 266539,
+  "solidCount": 435,
+  "volumesMm3": {
+    "InputShaft": 280645.8,
+    "CounterShaft": 624448.9,
+    "CounterGear_1": 68884.8,
+    "CounterGear_2": 135126.3,
+    "CounterGear_3": 175943.6,
+    "CounterGear_4": 214160.0,
+    "CounterGear_5": 247877.6,
+    "CounterGear_6": 284133.1,
+    "OutputShaft": 643444.9,
+    "MainGear_1": 366393.3,
+    "MainGear_2": 273306.3,
+    "MainGear_3": 215996.1,
+    "MainGear_4": 185909.0,
+    "MainGear_5": 169959.6,
+    "MainGear_6": 133987.3,
+    "DiffPinion": 428241.3,
+    "DiffRingCarrier": 1452713.0,
+    "GearboxHousing": 8068988.0,
+    "BlockerRings_12": 11513.0,
+    "Synchro_12": 49895.2,
+    "ShiftFork_12": 36846.0,
+    "BlockerRings_34": 11513.0,
+    "Synchro_34": 49895.2,
+    "ShiftFork_34": 36788.8,
+    "BlockerRings_56": 11513.0,
+    "Synchro_56": 49895.2,
+    "ShiftFork_56": 36846.0,
+    "SelectorRails": 145559.7,
+    "ShiftActuator": 531938.0,
+    "Driveshaft": 421160.8,
+    "DiffHousing": 3227962.7
   }
 }

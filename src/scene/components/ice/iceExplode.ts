@@ -1,10 +1,11 @@
-import * as THREE from 'three';
+import type { Object3D } from 'three';
+import { dampExplodedParts, type ExplodeOffsets } from '../../cutaway/explodeParts';
 
 /**
  * Exploded-view offsets in engine metres (+X front, +Y up, +Z intake side). `_Section` twins follow their
  * full part; child nodes add their own offset to the parent's.
  */
-const EXPLODE_OFFSETS: Readonly<Record<string, readonly [number, number, number]>> = {
+const EXPLODE_OFFSETS: ExplodeOffsets = {
   ValveCover: [0, 0.115, 0],
   OilFillerCap: [0, 0.035, 0],
   IgnitionCoils: [0, 0.23, 0],
@@ -29,26 +30,7 @@ const EXPLODE_OFFSETS: Readonly<Record<string, readonly [number, number, number]
 
 const PARENTED: Readonly<Record<string, string>> = { TurboCompressor: 'TurboHousing' };
 
-function offsetFor(name: string): readonly [number, number, number] | null {
-  if (!name.endsWith('_Section')) return EXPLODE_OFFSETS[name] ?? null;
-  // Section twins are root nodes, so they inherit the offset of the full part's parent as well
-  const base = name.slice(0, -'_Section'.length);
-  const own = EXPLODE_OFFSETS[base];
-  const parent = PARENTED[base] ? EXPLODE_OFFSETS[PARENTED[base]] : undefined;
-  if (!own) return null;
-  return parent ? [own[0] + parent[0], own[1] + parent[1], own[2] + parent[2]] : own;
-}
-
 /** Smoothly damps the bolt-on parts outward in Exploded mode without disturbing the crank kinematics. */
-export function dampIceExplodedCovers(nodes: Record<string, THREE.Object3D>, exploded: boolean, dt: number): void {
-  for (const name of Object.keys(nodes)) {
-    const offset = offsetFor(name);
-    if (!offset) continue;
-    const node = nodes[name];
-    const base = (node.userData.__basePos ??= node.position.clone()) as THREE.Vector3;
-    const k = exploded ? 1 : 0;
-    node.position.x = THREE.MathUtils.damp(node.position.x, base.x + offset[0] * k, 8, dt);
-    node.position.y = THREE.MathUtils.damp(node.position.y, base.y + offset[1] * k, 8, dt);
-    node.position.z = THREE.MathUtils.damp(node.position.z, base.z + offset[2] * k, 8, dt);
-  }
+export function dampIceExplodedCovers(nodes: Record<string, Object3D>, exploded: boolean, dt: number): void {
+  dampExplodedParts(nodes, EXPLODE_OFFSETS, exploded, dt, PARENTED);
 }

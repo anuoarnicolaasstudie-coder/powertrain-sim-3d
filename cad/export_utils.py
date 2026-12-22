@@ -624,6 +624,33 @@ def _common_volume(pair: tuple[int, int]) -> float:
     return abs(float(props.Mass()))
 
 
+def _triangle_soup(wrapped, tol: float) -> np.ndarray:
+    """(n, 3, 3) triangle corners of a shape meshed to ``tol`` (the triangulation is discarded again)."""
+    from OCP.BRep import BRep_Tool
+    from OCP.BRepMesh import BRepMesh_IncrementalMesh
+    from OCP.BRepTools import BRepTools
+    from OCP.TopAbs import TopAbs_FACE
+    from OCP.TopExp import TopExp_Explorer
+    from OCP.TopLoc import TopLoc_Location
+    from OCP.TopoDS import TopoDS
+
+    BRepMesh_IncrementalMesh(wrapped, tol, False, 0.5, False)
+    chunks = []
+    faces = TopExp_Explorer(wrapped, TopAbs_FACE)
+    while faces.More():
+        loc = TopLoc_Location()
+        mesh = BRep_Tool.Triangulation_s(TopoDS.Face_s(faces.Current()), loc)
+        if mesh is None:
+            return np.empty((0, 3, 3))  # unmeshable: treated as unbounded
+        trsf = loc.Transformation()
+        points = np.array([mesh.Node(k).Transformed(trsf).Coord() for k in range(1, mesh.NbNodes() + 1)])
+        corners = np.array([mesh.Triangle(k).Get() for k in range(1, mesh.NbTriangles() + 1)]) - 1
+        chunks.append(points[corners])
+        faces.Next()
+    BRepTools.Clean_s(wrapped)
+    return np.concatenate(chunks) if chunks else np.empty((0, 3, 3))
+
+
 class AssemblySolids:
     """Flat view of every STEP solid with write-back access to its node (labels, bounds, pair culling)."""
 
@@ -654,7 +681,7 @@ class AssemblySolids:
         self.wrapped[index] = solid.wrapped
 
     def candidate_pairs(self, focus: set[str] | None = None) -> list[tuple[int, int]]:
-        """Index pairs whose optimal bounding boxes intersect."""
+        """Index pairs whose optimal bounding boxes and radial ranges about the X axis both intersect."""
         from OCP.Bnd import Bnd_Box
         from OCP.BRepBndLib import BRepBndLib
 
@@ -663,17 +690,71 @@ class AssemblySolids:
             bb = Bnd_Box()
             BRepBndLib.AddOptimal_s(w, bb, False, False)
             bounds[i] = bb.Get()
+        radial = self._radial_ranges()
         pairs: list[tuple[int, int]] = []
         for i in range(len(self.wrapped) - 1):
             lo, hi = bounds[i, :3], bounds[i, 3:]
             hit = np.all((bounds[i + 1 :, :3] < hi) & (bounds[i + 1 :, 3:] > lo), axis=1)
+            hit &= (radial[i + 1 :, 0] < radial[i, 1]) & (radial[i + 1 :, 1] > radial[i, 0])
             for j in np.nonzero(hit)[0] + i + 1:
                 if focus is None or self.owners[i] in focus or self.owners[j] in focus:
                     pairs.append((i, int(j)))
         return pairs
 
+    def _radial_ranges(self, tol: float = 0.1) -> np.ndarray:
+        """Conservative (min, max) distance of every solid from the X axis.
+
+        Shafts, windings and housings are concentric, so nested parts share bounding boxes without ever coming
+        close. A mesh within ``tol`` of the surface bounds the true range once it is widened by ``tol``.
+        """
+        from OCP.TopLoc import TopLoc_Location
+
+        cache: dict[int, np.ndarray] = {}
+        out = np.empty((len(self.wrapped), 2))
+        for i, w in enumerate(self.wrapped):
+            local = w.Located(TopLoc_Location())
+            key = hash(local)
+            if key not in cache:
+                cache[key] = _triangle_soup(local, tol)
+            trsf = w.Location().Transformation()
+            m = np.array([[trsf.Value(r, c) for c in (1, 2, 3, 4)] for r in (2, 3)])
+            tri = cache[key] @ m[:, :3].T + m[:, 3]
+            if not len(tri):
+                out[i] = 0.0, np.inf
+                continue
+            a, b = tri, np.roll(tri, -1, axis=1)
+            edge = b - a
+            t = np.clip(-np.sum(a * edge, axis=2) / np.maximum(np.sum(edge * edge, axis=2), 1e-12), 0.0, 1.0)
+            near = np.linalg.norm(a + t[..., None] * edge, axis=2).min()
+            side = a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0]
+            on_axis = np.any(np.all(side >= 0, axis=1) | np.all(side <= 0, axis=1))
+            out[i] = 0.0 if on_axis else max(0.0, near - tol), np.linalg.norm(tri, axis=2).max() + tol
+        return out
+
     def overlaps(self, pairs: list[tuple[int, int]], tol_mm3: float, workers: int) -> list[tuple[int, int, float]]:
-        """Pairs whose boolean common exceeds ``tol_mm3`` (or is undecidable: -1)."""
+        """Pairs whose boolean common exceeds ``tol_mm3`` (or is undecidable: -1).
+
+        Pairs of the same two shapes in the same relative pose (hairpins one slot further, bolts of a circle…)
+        have the same common volume by congruence, so only one representative of each class is computed.
+        """
+        classes: dict[tuple, int] = {}
+        members = [classes.setdefault(self._pair_class(i, j), len(classes)) for i, j in pairs]
+        first: dict[int, tuple[int, int]] = {}
+        for pair, cls in zip(pairs, members):
+            first.setdefault(cls, pair)
+        volumes = self._common_volumes([first[c] for c in range(len(classes))], workers)
+        return [(i, j, volumes[c]) for (i, j), c in zip(pairs, members) if volumes[c] < 0 or volumes[c] > tol_mm3]
+
+    def _pair_class(self, i: int, j: int) -> tuple:
+        """Shape identities plus the relative placement of the pair, rounded to 0.1 µm / 1e-7."""
+        from OCP.TopLoc import TopLoc_Location
+
+        a, b = self.wrapped[i], self.wrapped[j]
+        rel = a.Location().Transformation().Inverted().Multiplied(b.Location().Transformation())
+        pose = tuple(round(rel.Value(r, c), 4 if c == 4 else 7) + 0.0 for r in (1, 2, 3) for c in (1, 2, 3, 4))
+        return hash(a.Located(TopLoc_Location())), hash(b.Located(TopLoc_Location())), pose
+
+    def _common_volumes(self, pairs: list[tuple[int, int]], workers: int) -> list[float]:
         if workers > 1 and len(pairs) > 40:
             import multiprocessing
             from concurrent.futures import ProcessPoolExecutor
@@ -688,12 +769,10 @@ class AssemblySolids:
                 builder.Add(blob, w)
             ctx = multiprocessing.get_context("spawn")
             with ProcessPoolExecutor(workers, ctx, _audit_init, (serialize_shape(blob),)) as pool:
-                volumes = list(pool.map(_common_volume, pairs, chunksize=8))
-        else:
-            global _AUDIT_SOLIDS
-            _AUDIT_SOLIDS = self.wrapped
-            volumes = [_common_volume(p) for p in pairs]
-        return [(i, j, v) for (i, j), v in zip(pairs, volumes) if v < 0 or v > tol_mm3]
+                return list(pool.map(_common_volume, pairs, chunksize=4))
+        global _AUDIT_SOLIDS
+        _AUDIT_SOLIDS = self.wrapped
+        return [_common_volume(p) for p in pairs]
 
 
 def _boolean_cut(base, cutters: list) -> list[Shape]:

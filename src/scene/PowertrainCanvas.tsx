@@ -164,6 +164,7 @@ export function PowertrainCanvas({
               timeScale={timeScale}
               paused={paused}
               cutaway={cutaway}
+              exploded={exploded}
               targetX={engineTargetX}
               peakTorqueNm={peakTorqueNm}
               asset={customAssets?.ev}
