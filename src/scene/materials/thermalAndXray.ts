@@ -30,6 +30,17 @@ export function applyExhaustHeatTint(
 }
 
 /**
+ * Drives the dull-red glow of a manifold or header from core temperature and load; the temper colours are
+ * part of the surface shader, so the base colour stays untouched.
+ */
+export function applyExhaustGlow(mat: THREE.MeshStandardMaterial, tempC: number, loadRatio: number): void {
+  if (mat.userData.__wasHighlighted) return;
+  const heatNorm = THREE.MathUtils.clamp((tempC - 90) / 220 + loadRatio * 0.45, 0, 1);
+  mat.emissive.copy(HEADER_EMISSIVE);
+  mat.emissiveIntensity = Math.max(0, (heatNorm - 0.55) * 0.6);
+}
+
+/**
  * Applies subtle turbine-side heat glow on TurboHousing driven by boost pressure & turbo RPM.
  */
 export function applyTurboHeatGlow(

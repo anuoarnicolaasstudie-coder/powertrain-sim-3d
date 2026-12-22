@@ -11,16 +11,30 @@ import {
   type ModelSlotId,
 } from '../assets/modelRegistry';
 import { useHybridGltf } from '../assets/useHybridGltf';
-import {
-  applyExhaustHeatTint,
-  applyTurboHeatGlow,
-  prepareLoadedSceneMaterials,
-} from '../materials/materialTuning';
+import { applyExhaustGlow, applyTurboHeatGlow, prepareLoadedSceneMaterials } from '../materials/materialTuning';
+import { applySectionCutaway, applyTranslucentCutaway, hasSections, ownMeshes } from '../cutaway/sectionCutaway';
 import { IceEngineMesh } from './IceEngineMesh';
-import {
-  dampIceExplodedCovers,
-  updateIceSliderCrankAndValves,
-} from './ice/iceCombustionFx';
+import { StudioPlinth } from './StudioPlinth';
+import { TimingChainLinks } from './ice/TimingChainLinks';
+import { dampIceExplodedCovers } from './ice/iceExplode';
+import { updateIceKinematics, type IceKinematicsSpec } from './ice/iceKinematics';
+
+const TURBO_PART = /^(Turbo|IceTurbo)/;
+const HOT_NODES = ['ExhaustHeader', 'TurboManifold'];
+/** Beams under the stepped front of the oil pan and under the bellhousing flange. */
+const ENGINE_CRADLES = [
+  { x: 0.4, topY: -0.268, halfSpan: 0.27 },
+  { x: -0.5, topY: -0.42, halfSpan: 0.2 },
+];
+/** User-supplied GLBs keep the unit-crank convention documented for custom assets. */
+const CUSTOM_CRANK = { crankRadiusM: 0.14, rodLengthM: 0.38 };
+
+function standardMaterials(node: THREE.Object3D | undefined, role?: string): THREE.MeshStandardMaterial[] {
+  if (!node) return [];
+  return ownMeshes(node)
+    .map((mesh) => (mesh.userData.__solidMaterial ?? mesh.material) as THREE.MeshStandardMaterial)
+    .filter((mat) => mat.isMeshStandardMaterial && (!role || mat.name === role));
+}
 
 interface HybridIceEngineProps {
   simStateRef: React.MutableRefObject<SimState>;
@@ -58,62 +72,37 @@ export function HybridIceEngine({
   const crankPhaseRef = useRef(0);
   const turboPhaseRef = useRef(0);
   const estTempRef = useRef(92);
-  const gasMatRefs = useRef<(THREE.MeshStandardMaterial | null)[]>([]);
-  const headerMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
+  const gasRefs = useRef<(THREE.Mesh | null)[]>([]);
+  const hotMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
   const turboMatsRef = useRef<THREE.MeshStandardMaterial[]>([]);
 
   const m = cadMeta.ice;
   const rootScale = isCustom ? (asset?.scale ?? 1) : m.displayScale;
+  const kinematics: IceKinematicsSpec = isCustom ? { ...m, ...CUSTOM_CRANK } : m;
 
   useEffect(() => {
     if (!loaded) return;
-    prepareLoadedSceneMaterials(loaded.scene);
-    const exMats: THREE.MeshStandardMaterial[] = [];
-    const tbMats: THREE.MeshStandardMaterial[] = [];
+    const { nodes, scene } = loaded;
+    prepareLoadedSceneMaterials(scene);
+    hotMatsRef.current = HOT_NODES.flatMap((name) => standardMaterials(nodes[name]));
+    turboMatsRef.current = ['TurboHousing', 'TurboHousing_Section'].flatMap((name) =>
+      standardMaterials(nodes[name], isCustom ? undefined : 'nodularIron'),
+    );
+  }, [loaded, isCustom]);
 
-    if (loaded.nodes.TurboHousing) loaded.nodes.TurboHousing.visible = hasTurbo;
-    if (loaded.nodes.TurboWheel) loaded.nodes.TurboWheel.visible = hasTurbo;
-
-    loaded.scene.traverse((obj) => {
-      const mesh = obj as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      const lower = (obj.name || obj.parent?.name || '').toLowerCase();
-      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-
-      if (lower.includes('exhaust')) {
-        mats.forEach((mat) => {
-          if ((mat as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
-            exMats.push(mat as THREE.MeshStandardMaterial);
-          }
-        });
-      }
-      if (lower.includes('turbohousing')) {
-        mats.forEach((mat) => {
-          if ((mat as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
-            tbMats.push(mat as THREE.MeshStandardMaterial);
-          }
-        });
-      }
-
-      if (
-        lower.includes('block') ||
-        lower.includes('cylinderhead') ||
-        lower.includes('valvecover') ||
-        lower.includes('oilpan')
-      ) {
-        mats.forEach((mat) => {
-          const std = mat as THREE.MeshStandardMaterial;
-          std.transparent = cutaway;
-          std.opacity = cutaway ? (lower.includes('valvecover') ? 0.28 : 0.18) : 1;
-          std.depthWrite = !cutaway;
-          std.needsUpdate = true;
-        });
-      }
+  useEffect(() => {
+    if (!loaded) return;
+    const { nodes, scene } = loaded;
+    if (hasSections(nodes)) {
+      applySectionCutaway(nodes, m.sections, cutaway, (name) => !hasTurbo && TURBO_PART.test(name));
+    } else {
+      applyTranslucentCutaway(scene, /block|cylinderhead|valvecover|oilpan/i, cutaway);
+    }
+    Object.keys(nodes).forEach((name) => {
+      if (TURBO_PART.test(name) && !name.endsWith('_Section') && !name.includes('_geo')) nodes[name].visible = hasTurbo;
     });
-
-    headerMatsRef.current = exMats;
-    turboMatsRef.current = tbMats;
-  }, [loaded, cutaway, hasTurbo]);
+    if (nodes.ExhaustHeader && nodes.TurboManifold) nodes.ExhaustHeader.visible = !hasTurbo;
+  }, [loaded, cutaway, hasTurbo, m.sections]);
 
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
@@ -139,39 +128,18 @@ export function HybridIceEngine({
         : 92 + (Math.abs(s.enginePowerW) / 220000) * 195 + (s.engineRpm / 8000) * 35;
     estTempRef.current = THREE.MathUtils.damp(estTempRef.current, targetTemp, 1.2, dt);
 
-    headerMatsRef.current.forEach((mat) => applyExhaustHeatTint(mat, estTempRef.current, loadNorm));
-    const showTurbo = hasTurbo || s.turbo.enabled;
-    if (loaded.nodes.TurboHousing) loaded.nodes.TurboHousing.visible = showTurbo;
-    if (loaded.nodes.TurboWheel) {
-      loaded.nodes.TurboWheel.visible = showTurbo;
-      if (showTurbo && !paused) {
+    hotMatsRef.current.forEach((mat) => applyExhaustGlow(mat, estTempRef.current, loadNorm));
+    if (hasTurbo) {
+      if (!paused && loaded.nodes.TurboWheel) {
         const turboVis = Math.min(48, s.turbo.turboOmegaRadS * 0.004 * timeScale);
         turboPhaseRef.current = (turboPhaseRef.current + turboVis * dt) % (Math.PI * 400);
         loaded.nodes.TurboWheel.rotation.x = turboPhaseRef.current;
       }
-    }
-    if (showTurbo) {
       turboMatsRef.current.forEach((mat) =>
         applyTurboHeatGlow(mat, s.turbo.turboRpm, s.turbo.boostPressurePa, estTempRef.current),
       );
     }
-
-    updateIceSliderCrankAndValves(
-      loaded.nodes,
-      gasMatRefs.current,
-      theta,
-      throttle,
-      firingActive,
-      loadNorm,
-      {
-        crankRadiusM: isCustom ? 0.14 : m.crankRadiusM,
-        rodLengthM: isCustom ? 0.38 : m.rodLengthM,
-        valveAngleRad: m.valveAngleRad,
-        maxValveLiftM: m.maxValveLiftM,
-        valveSeatY_M: m.valveSeatY_M,
-        valveSeatZ_M: m.valveSeatZ_M,
-      },
-    );
+    updateIceKinematics(loaded.nodes, gasRefs.current, theta, throttle, firingActive, loadNorm, kinematics);
   });
 
   if (!loaded || (loaded.validation && !loaded.validation.valid)) {
@@ -192,42 +160,33 @@ export function HybridIceEngine({
   return (
     <group ref={rootRef} position={[targetX, POWERTRAIN_Y + (asset?.offsetY ?? 0), 0]}>
       <primitive object={loaded.scene} scale={rootScale} />
-      {cutaway && (
-        <>
-          <pointLight position={[0, 0.05, 0]} color="#f59e0b" intensity={0.9} distance={1.25} decay={2} />
-          <pointLight position={[0, 0.38, 0]} color="#dc2626" intensity={0.7} distance={1.2} decay={2} />
-        </>
-      )}
       {!isCustom && (
         <group scale={rootScale}>
+          <TimingChainLinks nodes={loaded.nodes} spec={m.timingChain} crankAngleRef={crankPhaseRef} />
           {m.cylX_M.map((cx, idx) => (
-            <mesh key={`gas-${idx}`} position={[cx, 0.202, 0]}>
-              <cylinderGeometry args={[0.041, 0.041, 0.056, 20]} />
+            <mesh
+              key={`gas-${idx}`}
+              ref={(el) => {
+                gasRefs.current[idx] = el;
+              }}
+              position={[cx, m.deckY_M, 0]}
+              visible={cutaway}
+            >
+              <cylinderGeometry args={[m.boreM / 2 - 0.0006, m.boreM / 2 - 0.0006, 1, 40]} />
               <meshStandardMaterial
-                ref={(el) => {
-                  gasMatRefs.current[idx] = el;
-                }}
                 color="#fb923c"
                 emissive="#f97316"
                 emissiveIntensity={0}
                 transparent
                 opacity={0}
+                blending={THREE.AdditiveBlending}
                 depthWrite={false}
               />
             </mesh>
           ))}
         </group>
       )}
-      <mesh position={[0, -POWERTRAIN_Y + 0.015, 0]} receiveShadow>
-        <boxGeometry args={[1.05, 0.03, 0.78]} />
-        <meshStandardMaterial color="#202020" metalness={0.68} roughness={0.44} />
-      </mesh>
-      {[-0.36, 0.36].map((mx, idx) => (
-        <mesh key={`stand-${idx}`} position={[mx, -0.59, 0]} castShadow>
-          <boxGeometry args={[0.08, 0.14, 0.56]} />
-          <meshStandardMaterial color="#303030" metalness={0.75} roughness={0.38} />
-        </mesh>
-      ))}
+      <StudioPlinth size={[1.16, 0.86]} cradles={ENGINE_CRADLES} />
     </group>
   );
 }
