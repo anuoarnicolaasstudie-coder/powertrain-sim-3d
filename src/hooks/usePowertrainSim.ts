@@ -52,6 +52,7 @@ export function usePowertrainSim(
       0,
       simStateRef.current.accelerationMs2,
       simStateRef.current,
+      thermalRef.current,
     );
     simStateRef.current = next;
     setHudState(next);
@@ -91,6 +92,7 @@ export function usePowertrainSim(
         effectiveDt,
         simStateRef.current.accelerationMs2,
         simStateRef.current,
+        thermalRef.current,
       );
       speedRef.current = nextState.speedMs;
       simStateRef.current = nextState;
@@ -181,7 +183,7 @@ export function usePowertrainSim(
     shiftCooldownRef.current = 0;
     const targetInputs = nextInputs ?? inputsRef.current;
     inputsRef.current = targetInputs;
-    const next = computePowertrainStep(presetRef.current, targetInputs, 0, 0, 0);
+    const next = computePowertrainStep(presetRef.current, targetInputs, 0, 0, 0, undefined, thermalRef.current);
     simStateRef.current = next;
     setHudState(next);
     resetRunBenchmarks(true);
