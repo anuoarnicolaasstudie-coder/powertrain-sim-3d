@@ -1,90 +1,144 @@
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
+import { CameraControls } from '@react-three/drei';
 import * as THREE from 'three';
-import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { PowertrainMode } from '../../types/powertrain';
+import { getPresetGoal, type CameraView } from '../camera/cameraPresets';
+import {
+  flyStep, focusPose, MAX_RANGE_M, MIN_PIVOT_M, pivotAtDepth, wheelPixels, zoomPose, type CameraPose,
+} from '../camera/freeCamera';
+import { useFlyKeys } from '../camera/useFlyKeys';
+import { INSPECTABLE_ROOT, pickPartHit } from '../inspector/pickPart';
 
-export type CameraPresetId = 'iso' | 'engine' | 'valvetrain' | 'turbo' | 'gearbox' | 'axle' | 'chassis';
+/** A pause this long, or a moved pointer, starts a new wheel gesture with a new zoom anchor. */
+const WHEEL_GESTURE_MS = 250;
+const WHEEL_GESTURE_PX = 4;
+/** Radians kept clear of straight up and down, where the compass heading would be lost and the view could spin. */
+const POLE_MARGIN = 0.02;
 
-export interface CameraGoal {
-  pos: THREE.Vector3;
-  target: THREE.Vector3;
+interface CameraRigProps {
+  view: CameraView;
+  exploded: boolean;
+  mode: PowertrainMode;
+  /** Called when the user takes the camera away from the preset view. */
+  onFree: () => void;
 }
 
-export const CAMERA_PRESET_LABELS: Array<[CameraPresetId, string]> = [
-  ['iso', 'Iso'],
-  ['engine', 'Engine'],
-  ['valvetrain', 'Head'],
-  ['turbo', 'Turbo'],
-  ['gearbox', 'Gearbox'],
-  ['axle', 'Axle'],
-  ['chassis', 'Chassis'],
-];
-
-export function getPresetGoal(
-  id: CameraPresetId,
-  exploded: boolean,
-  mode: PowertrainMode,
-): CameraGoal {
-  const dx = exploded ? 0.49 : 0;
-  if (id === 'valvetrain') {
-    return mode === 'EV'
-      ? { pos: new THREE.Vector3(2.85 + dx, 1.92, 1.75), target: new THREE.Vector3(1.75 + dx, 0.96, 0) }
-      : { pos: new THREE.Vector3(2.55 + dx, 1.82, 1.15), target: new THREE.Vector3(1.75 + dx, 1.38, 0) };
-  }
-  if (id === 'turbo') {
-    return {
-      pos: new THREE.Vector3(2.75 + dx, 1.62, exploded ? -2.35 : -1.95),
-      target: new THREE.Vector3(1.74 + dx, 1.08, exploded ? -0.72 : -0.42),
-    };
-  }
-  if (id === 'engine') {
-    return { pos: new THREE.Vector3(3.35 + dx, 1.85, 2.25), target: new THREE.Vector3(1.75 + dx, 0.96, 0) };
-  }
-  if (id === 'gearbox') {
-    return {
-      pos: new THREE.Vector3(1.45 + dx * 0.42, 1.4, 2.25),
-      target: new THREE.Vector3(0.55 + dx * 0.42, 0.58, 0),
-    };
-  }
-  if (id === 'axle') {
-    return { pos: new THREE.Vector3(-3.75 - dx, 2.05, 2.95), target: new THREE.Vector3(-1.75 - dx, 0.48, 0) };
-  }
-  if (id === 'chassis') {
-    return { pos: new THREE.Vector3(5.85, 2.65, 6.4), target: new THREE.Vector3(0.55, 0.58, 0) };
-  }
-  if (exploded) return { pos: new THREE.Vector3(6.6, 3.5, 6.7), target: new THREE.Vector3(0.5, 0.72, 0) };
-  return { pos: new THREE.Vector3(5.5, 3.2, 5.9), target: new THREE.Vector3(0, 0.62, 0) };
+/** Pose the camera is heading for; with `settled` false, where it is right now. */
+function readPose(controls: CameraControls, settled: boolean): CameraPose {
+  return {
+    position: controls.getPosition(new THREE.Vector3(), settled),
+    target: controls.getTarget(new THREE.Vector3(), settled),
+  };
 }
 
-export function CameraRig({
-  goalRef,
-  controlsRef,
-}: {
-  goalRef: React.MutableRefObject<CameraGoal | null>;
-  controlsRef: React.MutableRefObject<OrbitControlsImpl | null>;
-}) {
-  const { camera } = useThree();
+function applyPose(controls: CameraControls, { position: p, target: t }: CameraPose, smooth: boolean): void {
+  void controls.setLookAt(p.x, p.y, p.z, t.x, t.y, t.z, smooth);
+}
 
-  useFrame((_, rawDelta) => {
-    const goal = goalRef.current;
-    const ctrl = controlsRef.current;
-    if (!goal || !ctrl) return;
+/** Orbit, pan, zoom-to-pointer, double-click focus and keyboard flight, with glides to the preset views. */
+export function CameraRig({ view, exploded, mode, onFree }: CameraRigProps) {
+  const controlsRef = useRef<CameraControls>(null);
+  const placedRef = useRef(false);
+  const onFreeRef = useRef(onFree);
+  onFreeRef.current = onFree;
+  const flyKeys = useFlyKeys();
+  const raycaster = useMemo(() => new THREE.Raycaster(), []);
+  const { camera, gl, scene } = useThree();
 
-    const alpha = 1 - Math.exp(-Math.min(rawDelta, 0.05) * 8);
-    camera.position.lerp(goal.pos, alpha);
-    ctrl.target.lerp(goal.target, alpha);
-    ctrl.update();
+  useEffect(() => {
+    const controls = controlsRef.current;
+    if (!controls || !view.id) return;
+    applyPose(controls, getPresetGoal(view.id, exploded, mode), placedRef.current);
+    placedRef.current = true;
+  }, [view, exploded, mode]);
 
-    if (
-      camera.position.distanceTo(goal.pos) < 0.02 &&
-      ctrl.target.distanceTo(goal.target) < 0.02
-    ) {
-      camera.position.copy(goal.pos);
-      ctrl.target.copy(goal.target);
-      ctrl.update();
-      goalRef.current = null;
-    }
-  });
+  useEffect(() => {
+    const controls = controlsRef.current;
+    const canvas = gl.domElement;
+    if (!controls) return;
+    const { left: orbit, right: pan } = controls.mouseButtons;
+    controls.mouseButtons.middle = pan;
+    let gesture = { time: -Infinity, x: 0, y: 0, anchor: new THREE.Vector3() };
 
-  return null;
+    const aim = (e: MouseEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      const ndc = new THREE.Vector2(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        1 - ((e.clientY - rect.top) / rect.height) * 2,
+      );
+      raycaster.setFromCamera(ndc, camera);
+      const root = scene.getObjectByName(INSPECTABLE_ROOT);
+      return root ? (pickPartHit(raycaster.intersectObject(root, true))?.point ?? null) : null;
+    };
+
+    // Runs before the controls see the event: the drag then turns or slides around the grabbed depth
+    const handlePointerDown = (e: PointerEvent) => {
+      controls.mouseButtons.left = e.shiftKey || e.ctrlKey || e.metaKey ? pan : orbit;
+      const point = aim(e);
+      if (point) applyPose(controls, pivotAtDepth(readPose(controls, false), point), false);
+    };
+
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const moved = Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) > WHEEL_GESTURE_PX;
+      if (moved || e.timeStamp - gesture.time > WHEEL_GESTURE_MS) {
+        const pose = readPose(controls, false);
+        const depth = Math.max(0.5, pose.position.distanceTo(pose.target));
+        const anchor = aim(e) ?? raycaster.ray.at(depth, new THREE.Vector3());
+        gesture = { time: e.timeStamp, x: e.clientX, y: e.clientY, anchor };
+      }
+      const next = zoomPose(readPose(controls, true), gesture.anchor, wheelPixels(e));
+      gesture.time = e.timeStamp;
+      gesture.anchor = next.anchor;
+      applyPose(controls, next, true);
+      onFreeRef.current();
+    };
+
+    const handleDoubleClick = (e: MouseEvent) => {
+      const point = aim(e);
+      if (!point) return;
+      applyPose(controls, focusPose(readPose(controls, false), point), true);
+      onFreeRef.current();
+    };
+
+    const handleControl = () => onFreeRef.current();
+
+    canvas.addEventListener('pointerdown', handlePointerDown, { capture: true });
+    canvas.addEventListener('wheel', handleWheel, { capture: true, passive: false });
+    canvas.addEventListener('dblclick', handleDoubleClick);
+    controls.addEventListener('control', handleControl);
+    return () => {
+      canvas.removeEventListener('pointerdown', handlePointerDown, { capture: true });
+      canvas.removeEventListener('wheel', handleWheel, { capture: true });
+      canvas.removeEventListener('dblclick', handleDoubleClick);
+      controls.removeEventListener('control', handleControl);
+    };
+  }, [camera, gl, raycaster, scene]);
+
+  // Ahead of the controls' own update (priority -1), so held keys act in the same frame
+  useFrame((_, delta) => {
+    const controls = controlsRef.current;
+    if (!controls || flyKeys.current.held.size === 0) return;
+    const pose = readPose(controls, true);
+    const step = flyStep(pose, flyKeys.current.held, flyKeys.current.fast, delta);
+    if (!step) return;
+    applyPose(controls, { position: pose.position.add(step), target: pose.target.add(step) }, true);
+    onFreeRef.current();
+  }, -2);
+
+  return (
+    <CameraControls
+      ref={controlsRef}
+      makeDefault
+      smoothTime={0.18}
+      draggingSmoothTime={0.06}
+      minDistance={MIN_PIVOT_M}
+      maxDistance={MAX_RANGE_M}
+      minPolarAngle={POLE_MARGIN}
+      maxPolarAngle={Math.PI - POLE_MARGIN}
+      dollyToCursor
+    />
+  );
 }

@@ -2,6 +2,17 @@
 
 `powertrain-sim-3d` ships verified OpenCASCADE / Build123d B-Rep `.glb` models in `public/models/` (generated from `cad/build_*.py`, alongside 1:1 mm `.step` exports in `cad/exports/`), with exact geometric dimensions recorded in `src/scene/assets/cadMetadata.json`. Procedural Three.js meshes remain built in as a zero-asset fallback.
 
+## Camera
+| Input | Action |
+| --- | --- |
+| Drag / one finger | Orbit. The pivot sits at the depth of the part you grabbed. |
+| Right-drag, middle-drag or Shift+drag / two fingers | Slide |
+| Scroll or pinch | Zoom to the pointer; scrolling on passes through surfaces |
+| `W A S D`, `Q` / `E`, arrow keys | Fly along the view direction, down / up. `Shift` is 3x faster. |
+| Double-click a part | Glide in and centre on it |
+
+The view buttons glide back to a preset. After a manual move no preset is active, so switching vehicle or exploding the assembly leaves the camera alone. The camera maths is in `camera/freeCamera.ts` (unit tested); `components/CameraRig.tsx` connects it to drei's `CameraControls`.
+
 ## Coordinate System & Grounding
 - **Units:** Meters (SI) in `.glb` (1:1 mm in `.step`, scaled via `cadMetadata.json` `displayScale` so built-in `.glb`s retain authentic SI scale inside Blender/CAD viewers).
 - **Axes:** `+X` = vehicle forward / engine front, `+Y` = up, `+Z` = vehicle right (`+Z` intake side, `-Z` exhaust side).
