@@ -1,8 +1,8 @@
 import { useRef } from 'react';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import * as THREE from 'three';
-import { resolveInspectablePartName } from './partCatalog';
+import type * as THREE from 'three';
 import { applyPartHighlightPass } from './partHighlight';
+import { INSPECTABLE_ROOT, pickPartHit } from './pickPart';
 
 interface InspectorSceneGroupProps {
   selectedPart: string | null;
@@ -10,33 +10,6 @@ interface InspectorSceneGroupProps {
   onHoverPart: (part: string | null) => void;
   onSelectPart: (part: string | null) => void;
   children: React.ReactNode;
-}
-
-function isHierarchyVisible(obj: THREE.Object3D): boolean {
-  let cur: THREE.Object3D | null = obj;
-  while (cur) {
-    if (!cur.visible) return false;
-    cur = cur.parent;
-  }
-  return true;
-}
-
-function pickInspectableHit(intersections: THREE.Intersection[]): string | null {
-  let translucentFallback: string | null = null;
-  for (const hit of intersections) {
-    if (!isHierarchyVisible(hit.object)) continue;
-    const name = resolveInspectablePartName(hit.object);
-    if (!name) continue;
-    const mesh = hit.object as THREE.Mesh;
-    const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-    const std = mat as THREE.MeshStandardMaterial | undefined;
-    if (std && std.transparent && std.opacity < 0.55) {
-      if (!translucentFallback) translucentFallback = name;
-      continue;
-    }
-    return name;
-  }
-  return translucentFallback;
 }
 
 export function InspectorSceneGroup({
@@ -55,7 +28,7 @@ export function InspectorSceneGroup({
 
   const handlePointerMove = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
-    const hitName = pickInspectableHit(e.intersections);
+    const hitName = pickPartHit(e.intersections)?.name ?? null;
     gl.domElement.style.cursor = hitName ? 'pointer' : 'grab';
     if (hitName !== hoveredPart) {
       onHoverPart(hitName);
@@ -69,8 +42,9 @@ export function InspectorSceneGroup({
 
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
-    if (e.delta > 4) return;
-    const hitName = pickInspectableHit(e.intersections);
+    // The second click of a double-click focuses the camera and must not undo the selection
+    if (e.delta > 4 || e.nativeEvent.detail > 1) return;
+    const hitName = pickPartHit(e.intersections)?.name ?? null;
     if (hitName) {
       onSelectPart(selectedPart === hitName ? null : hitName);
     }
@@ -79,6 +53,7 @@ export function InspectorSceneGroup({
   return (
     <group
       ref={rootRef}
+      name={INSPECTABLE_ROOT}
       onPointerMove={handlePointerMove}
       onPointerOut={handlePointerOut}
       onClick={handleClick}

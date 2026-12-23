@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
-import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { PowertrainMode, SimState } from '../types/powertrain';
 import type { CustomAssetEntry, HybridModelValidation, ModelSlotId } from './assets/modelRegistry';
 import { StudioLighting } from './components/StudioLighting';
@@ -12,7 +10,8 @@ import { HybridEvMotor } from './components/HybridEvMotor';
 import { DrivelineMesh } from './components/DrivelineMesh';
 import { HybridChassisRig } from './components/HybridChassisRig';
 import { CanvasHudControls, type ChassisViewMode } from './components/CanvasHudControls';
-import { CameraRig, getPresetGoal, type CameraGoal, type CameraPresetId } from './components/CameraRig';
+import { CameraRig } from './components/CameraRig';
+import type { CameraView } from './camera/cameraPresets';
 import { InspectorSceneGroup } from './inspector/InspectorSceneGroup';
 import { PartInspectorOverlay } from './inspector/PartInspectorOverlay';
 import { buildPartInspectionInfo } from './inspector/partCatalog';
@@ -64,10 +63,8 @@ export function PowertrainCanvas({
   onToggleCutaway,
   onToggleExploded,
 }: PowertrainCanvasProps) {
-  const controlsRef = useRef<OrbitControlsImpl | null>(null);
-  const cameraGoalRef = useRef<CameraGoal | null>(null);
   const wheelAngleRef = useRef(0);
-  const [activeCam, setActiveCam] = useState<CameraPresetId>('iso');
+  const [view, setView] = useState<CameraView>({ id: 'iso' });
   const [internalChassisMode, setInternalChassisMode] = useState<ChassisViewMode>('off');
   const [hoveredPart, setHoveredPart] = useState<string | null>(null);
   const [internalSelected, setInternalSelected] = useState<string | null>(null);
@@ -94,7 +91,7 @@ export function PowertrainCanvas({
     setHoveredPart(null);
     setInternalSelected(null);
     onSelectPart?.(null);
-    if (activeCam === 'turbo' && !hasTurbo) setActiveCam('iso');
+    if (view.id === 'turbo' && !hasTurbo) setView({ id: 'iso' });
   }, [mode, hasTurbo]);
 
   useEffect(() => {
@@ -102,10 +99,6 @@ export function PowertrainCanvas({
     const id = window.setInterval(() => setTelemetryTick((t) => (t + 1) % 10000), 120);
     return () => window.clearInterval(id);
   }, [inspectedPart]);
-
-  useEffect(() => {
-    cameraGoalRef.current = getPresetGoal(activeCam, exploded, mode);
-  }, [exploded, activeCam, mode]);
 
   const s = simStateRef.current;
   const estTempC =
@@ -121,10 +114,7 @@ export function PowertrainCanvas({
   );
 
   const engineTargetX = exploded ? 2.24 : 1.75;
-  const handleSelectCamera = (id: CameraPresetId) => {
-    setActiveCam(id);
-    cameraGoalRef.current = getPresetGoal(id, exploded, mode);
-  };
+  const handleFreeCamera = () => setView((v) => (v.id === null ? v : { id: null }));
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#181818]">
@@ -132,8 +122,8 @@ export function PowertrainCanvas({
         shadows
         dpr={[1, 2]}
         gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.15 }}
-        camera={{ position: [5.5, 3.2, 5.9], fov: 40, near: 0.1, far: 100 }}
-        onPointerMissed={() => setSelectedPart(null)}
+        camera={{ position: [5.5, 3.2, 5.9], fov: 40, near: 0.03, far: 60 }}
+        onPointerMissed={(e) => e.type === 'click' && setSelectedPart(null)}
       >
         {/* No scene background: the #181818 page shows through, untouched by tone mapping */}
         <StudioLighting />
@@ -202,28 +192,17 @@ export function PowertrainCanvas({
           />
         </InspectorSceneGroup>
 
-        <CameraRig goalRef={cameraGoalRef} controlsRef={controlsRef} />
-        <OrbitControls
-          ref={controlsRef}
-          makeDefault
-          target={[0, 0.62, 0]}
-          minDistance={0.65}
-          maxDistance={14}
-          maxPolarAngle={Math.PI / 2 - 0.04}
-          onStart={() => {
-            cameraGoalRef.current = null;
-          }}
-        />
+        <CameraRig view={view} exploded={exploded} mode={mode} onFree={handleFreeCamera} />
       </Canvas>
 
       <CanvasHudControls
         mode={mode}
         hasTurbo={hasTurbo}
-        activeCam={activeCam}
+        activeCam={view.id}
         cutaway={cutaway}
         exploded={exploded}
         chassisMode={chassisMode}
-        onSelectCamera={handleSelectCamera}
+        onSelectCamera={(id) => setView({ id })}
         onToggleCutaway={onToggleCutaway}
         onToggleExploded={onToggleExploded}
         onChangeChassisMode={setChassisMode}
