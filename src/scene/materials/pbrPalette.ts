@@ -1,135 +1,33 @@
 import * as THREE from 'three';
+import roles from './pbrRoles.json';
 
-export type PbrRole =
-  | 'castAluminum'
-  | 'cncBillet'
-  | 'mirrorSteel'
-  | 'forgedSteel'
-  | 'carburizedGear'
-  | 'warmBrass'
-  | 'brushedCopper'
-  | 'titaniumHeader'
-  | 'turbineInconel'
-  | 'twillCarbon'
-  | 'matteCarbonRubber'
-  | 'rossoCrinkle'
-  | 'rossoCaliper'
-  | 'safetyOrangeHv'
-  | 'siliconSteel'
-  | 'pcbGreen'
-  | 'brightMagnet';
+/** Finishes shared with the CAD pipeline: every GLB material written by `cad/export_utils.py` is named after a role. */
+export type PbrRole = keyof typeof roles;
+
+export type SurfaceFinish =
+  | 'none'
+  | 'cast'
+  | 'castFine'
+  | 'machined'
+  | 'turned'
+  | 'honed'
+  | 'crinkle'
+  | 'laminated'
+  | 'temper';
 
 export interface PbrSpec {
   readonly label: string;
   readonly color: string;
   readonly metalness: number;
   readonly roughness: number;
+  readonly surface: SurfaceFinish;
 }
 
-export const STUDIO_PBR: Record<PbrRole, PbrSpec> = {
-  castAluminum: {
-    label: 'Bead-Blasted Cast Aluminum',
-    color: '#96a0ac',
-    metalness: 0.78,
-    roughness: 0.45,
-  },
-  cncBillet: {
-    label: 'CNC Billet 6061-T6 Silver',
-    color: '#dde3eb',
-    metalness: 0.94,
-    roughness: 0.16,
-  },
-  mirrorSteel: {
-    label: 'Mirror-Turned Steel (Cam Lobes / Shafts)',
-    color: '#eef2f7',
-    metalness: 0.96,
-    roughness: 0.1,
-  },
-  forgedSteel: {
-    label: 'Forged 4340 Gunmetal Steel',
-    color: '#5a6370',
-    metalness: 0.88,
-    roughness: 0.25,
-  },
-  carburizedGear: {
-    label: 'Carburized 8620 Gear Steel',
-    color: '#3c434f',
-    metalness: 0.9,
-    roughness: 0.21,
-  },
-  warmBrass: {
-    label: 'Warm Synchronizer Brass',
-    color: '#d4a048',
-    metalness: 0.91,
-    roughness: 0.21,
-  },
-  brushedCopper: {
-    label: 'Brushed Electrolytic Copper',
-    color: '#c96d32',
-    metalness: 0.94,
-    roughness: 0.2,
-  },
-  titaniumHeader: {
-    label: 'Heat-Tinted Titanium Exhaust',
-    color: '#b68a62',
-    metalness: 0.88,
-    roughness: 0.24,
-  },
-  turbineInconel: {
-    label: 'Cast Inconel Turbine / Housing',
-    color: '#4e4844',
-    metalness: 0.84,
-    roughness: 0.38,
-  },
-  twillCarbon: {
-    label: '2x2 Twill Carbon Fiber Monocoque',
-    color: '#464d59',
-    metalness: 0.22,
-    roughness: 0.4,
-  },
-  matteCarbonRubber: {
-    label: 'Matte EPDM Track Compound',
-    color: '#1b1e23',
-    metalness: 0.06,
-    roughness: 0.86,
-  },
-  rossoCrinkle: {
-    label: 'Rosso Corsa Crinkle Coat',
-    color: '#da291c',
-    metalness: 0.26,
-    roughness: 0.62,
-  },
-  rossoCaliper: {
-    label: 'Rosso Corsa Gloss Brembo',
-    color: '#da291c',
-    metalness: 0.48,
-    roughness: 0.18,
-  },
-  safetyOrangeHv: {
-    label: '800V Safety-Orange HV Seal & Harness',
-    color: '#ff5e00',
-    metalness: 0.14,
-    roughness: 0.34,
-  },
-  siliconSteel: {
-    label: 'M19 Silicon-Steel Laminations',
-    color: '#2c323b',
-    metalness: 0.84,
-    roughness: 0.34,
-  },
-  pcbGreen: {
-    label: 'FR-4 Solder-Mask Green PCB',
-    color: '#0e5a35',
-    metalness: 0.18,
-    roughness: 0.4,
-  },
-  brightMagnet: {
-    label: 'Nickel-Plated NdFeB Magnets',
-    color: '#edf2f8',
-    metalness: 0.95,
-    roughness: 0.14,
-  },
-};
+export const STUDIO_PBR = roles as Record<PbrRole, PbrSpec>;
+
+export function isPbrRole(name: string): name is PbrRole {
+  return Object.prototype.hasOwnProperty.call(roles, name);
+}
 
 export function createStudioMaterialProps(role: PbrRole) {
   const spec = STUDIO_PBR[role];

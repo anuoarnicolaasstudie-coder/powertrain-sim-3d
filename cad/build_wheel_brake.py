@@ -6,7 +6,7 @@ import math
 import sys
 from pathlib import Path
 
-ROOT = Path(r"C:\Users\anuoa\.gemini\antigravity\scratch\powertrain-sim-3d")
+ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "cad") not in sys.path:
     sys.path.insert(0, str(ROOT / "cad"))
 
