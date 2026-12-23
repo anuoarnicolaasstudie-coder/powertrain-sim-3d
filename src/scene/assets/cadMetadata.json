@@ -1,31 +1,280 @@
 {
   "ice": {
     "displayScale": 2.65,
-    "crankRadiusM": 0.043,
-    "rodLengthM": 0.144,
-    "boreM": 0.086,
-    "strokeM": 0.086,
-    "cylX_M": [-0.144, -0.048, 0.048, 0.144],
-    "camY_M": 0.342,
-    "intakeCamZ_M": 0.056,
-    "exhaustCamZ_M": -0.056,
-    "valveSeatY_M": 0.232,
-    "valveSeatZ_M": 0.021,
-    "valveAngleRad": 0.314159,
+    "boreM": 0.08600000000000001,
+    "strokeM": 0.08600000000000001,
+    "crankRadiusM": 0.043000000000000003,
+    "rodLengthM": 0.14400000000000002,
+    "compressionHeightM": 0.032,
+    "deckY_M": 0.219,
+    "cylX_M": [
+      0.144,
+      0.048,
+      -0.048,
+      -0.144
+    ],
+    "crankPhasesRad": [
+      0.0,
+      3.1415927,
+      3.1415927,
+      0.0
+    ],
+    "firingOffsetsRad": [
+      0.0,
+      9.424778,
+      3.1415927,
+      6.2831853
+    ],
+    "camY_M": 0.3404624,
+    "intakeCamZ_M": 0.0565413,
+    "exhaustCamZ_M": -0.0565413,
+    "valveSeatY_M": 0.228,
+    "valveSeatZ_M": 0.02,
+    "valveAngleRad": 0.3141593,
     "maxValveLiftM": 0.0095,
-    "turboPivotM": [-0.152, 0.084, -0.286],
-    "glbBytes": 4719572,
-    "totalTriangles": 362597
+    "valveSpringLengthM": 0.0426,
+    "camLaw": {
+      "maxLiftM": 0.0095,
+      "halfDurationCamRad": 1.2217305,
+      "p": 8,
+      "q": 10,
+      "intakeCentreRad": 8.1681409,
+      "exhaustCentreRad": 4.3982297
+    },
+    "timingChain": {
+      "links": 108,
+      "pitchM": 0.009525,
+      "crankTeeth": 15,
+      "planeX_M": 0.216,
+      "segments": [
+        {
+          "y": 0.0,
+          "z": 0.0,
+          "r": 0.0229064,
+          "heading": -3.0140127,
+          "turn": 2.7837515,
+          "length": 0.0637656
+        },
+        {
+          "y0": -0.005228,
+          "z0": -0.0223018,
+          "heading": -0.2302611,
+          "length": 0.3443811
+        },
+        {
+          "y": 0.3404624,
+          "z": -0.0565413,
+          "r": 0.0455618,
+          "heading": -0.2302611,
+          "turn": 1.8010575,
+          "length": 0.0820593
+        },
+        {
+          "y0": 0.3860242,
+          "z0": -0.0565413,
+          "heading": 1.5707963,
+          "length": 0.1130825
+        },
+        {
+          "y": 0.3404624,
+          "z": 0.0565413,
+          "r": 0.0455618,
+          "heading": 1.5707963,
+          "turn": 1.8831254,
+          "length": 0.0857985
+        },
+        {
+          "y0": 0.3264624,
+          "z0": 0.0998988,
+          "heading": 3.4539217,
+          "length": 0.1682061
+        },
+        {
+          "y": 0.0987934,
+          "z": 0.2575696,
+          "r": -0.22,
+          "heading": 3.4539217,
+          "turn": -0.1847491,
+          "length": 0.0406448
+        },
+        {
+          "y0": 0.1267849,
+          "z0": 0.0393576,
+          "heading": -3.0140127,
+          "length": 0.1307621
+        }
+      ]
+    },
+    "pulleyRatios": {
+      "PulleyWaterPump": 1.68478,
+      "PulleyAlternator": 2.76786,
+      "PulleyAcCompressor": 1.40909,
+      "PulleyTensioner": -2.34848,
+      "PulleyIdlerIntake": -2.58333,
+      "PulleyIdlerExhaust": -2.58333
+    },
+    "turboPivotM": [
+      -0.006,
+      0.176,
+      -0.19
+    ],
+    "sections": {
+      "Block": [
+        0.0304,
+        -1.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "CylinderHead": [
+        0.0304,
+        -1.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "HeadGasket": [
+        0.0304,
+        -1.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "CamCaps": [
+        0.0304,
+        -1.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "ValveCover": [
+        0.0304,
+        -1.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "OilPan": [
+        0.0304,
+        -1.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "IntakeManifold": [
+        0.0304,
+        -1.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "ThrottlePlate": [
+        -1.0,
+        -1.0,
+        -1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "TimingCover": [
+        -1.0,
+        -1.0,
+        0.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "TurboHousing": [
+        -1.0,
+        0.176,
+        -1.0,
+        1.0,
+        1.0,
+        -0.19
+      ],
+      "TurboCompressor": [
+        -1.0,
+        0.176,
+        -1.0,
+        1.0,
+        1.0,
+        -0.19
+      ]
+    },
+    "glbBytes": 12619032,
+    "totalTriangles": 689945,
+    "solidCount": 1182
   },
   "ev": {
     "displayScale": 2.65,
     "statorOdMm": 251.0,
-    "rotorOdMm": 155.0,
+    "statorBoreMm": 161.0,
+    "rotorOdMm": 159.4,
+    "airGapMm": 0.8,
+    "stackLengthMm": 204.0,
     "poleCount": 8,
-    "slotCount": 36,
-    "glbBytes": 1501948,
-    "totalTriangles": 83036,
-    "solidCount": 122
+    "slotCount": 48,
+    "conductorsPerSlot": 8,
+    "sections": {
+      "EvMotor": [
+        -1.0,
+        -0.062,
+        0.002,
+        1.0,
+        0.136,
+        1.0
+      ],
+      "EvEndShield": [
+        -1.0,
+        -0.062,
+        0.002,
+        1.0,
+        0.136,
+        1.0
+      ],
+      "StatorCore": [
+        -1.0,
+        0.002,
+        0.002,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "CopperHairpins": [
+        -1.0,
+        0.002,
+        0.002,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "HvCables": [
+        -1.0,
+        -1.0,
+        0.066,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "InverterCover": [
+        -1.0,
+        0.19,
+        -0.074,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "glbBytes": 9068556,
+    "totalTriangles": 345454,
+    "solidCount": 1117
   },
   "wheel": {
     "displayScale": 1.412698,
@@ -39,6 +288,7 @@
     "displayScale": 2.0,
     "centerDistMm": 128.0,
     "centerDistSceneM": 0.256,
+    "helixDeg": 27.0,
     "primaryRatio": 1.5,
     "finalDriveRatio": 4.1,
     "driveshaftCenterX_Mm": -550.0,
@@ -56,16 +306,94 @@
       "6": -0.017
     },
     "gears": [
-      { "gear": 1, "xMm": 136.0, "xSceneM": 0.272, "zMain": 41, "zCounter": 17, "rMainMm": 90.483, "rCounterMm": 37.517, "effectiveRatio": 3.6176, "targetRatio": 3.62 },
-      { "gear": 2, "xMm": 68.0, "xSceneM": 0.136, "zMain": 35, "zCounter": 24, "rMainMm": 75.932, "rCounterMm": 52.068, "effectiveRatio": 2.1875, "targetRatio": 2.19 },
-      { "gear": 3, "xMm": 34.0, "xSceneM": 0.068, "zMain": 31, "zCounter": 30, "rMainMm": 65.049, "rCounterMm": 62.951, "effectiveRatio": 1.55, "targetRatio": 1.54 },
-      { "gear": 4, "xMm": -34.0, "xSceneM": -0.068, "zMain": 29, "zCounter": 36, "rMainMm": 57.108, "rCounterMm": 70.892, "effectiveRatio": 1.2083, "targetRatio": 1.21 },
-      { "gear": 5, "xMm": -68.0, "xSceneM": -0.136, "zMain": 26, "zCounter": 39, "rMainMm": 51.2, "rCounterMm": 76.8, "effectiveRatio": 1.0, "targetRatio": 1.0 },
-      { "gear": 6, "xMm": -136.0, "xSceneM": -0.272, "zMain": 24, "zCounter": 44, "rMainMm": 45.176, "rCounterMm": 82.824, "effectiveRatio": 0.8182, "targetRatio": 0.82 }
+      {
+        "gear": 1,
+        "xMm": 136.0,
+        "xSceneM": 0.272,
+        "zMain": 41,
+        "zCounter": 17,
+        "rMainMm": 90.483,
+        "rCounterMm": 37.517,
+        "effectiveRatio": 3.6176,
+        "targetRatio": 3.62
+      },
+      {
+        "gear": 2,
+        "xMm": 68.0,
+        "xSceneM": 0.136,
+        "zMain": 35,
+        "zCounter": 24,
+        "rMainMm": 75.932,
+        "rCounterMm": 52.068,
+        "effectiveRatio": 2.1875,
+        "targetRatio": 2.19
+      },
+      {
+        "gear": 3,
+        "xMm": 34.0,
+        "xSceneM": 0.068,
+        "zMain": 31,
+        "zCounter": 30,
+        "rMainMm": 65.049,
+        "rCounterMm": 62.951,
+        "effectiveRatio": 1.55,
+        "targetRatio": 1.54
+      },
+      {
+        "gear": 4,
+        "xMm": -34.0,
+        "xSceneM": -0.068,
+        "zMain": 29,
+        "zCounter": 36,
+        "rMainMm": 57.108,
+        "rCounterMm": 70.892,
+        "effectiveRatio": 1.2083,
+        "targetRatio": 1.21
+      },
+      {
+        "gear": 5,
+        "xMm": -68.0,
+        "xSceneM": -0.136,
+        "zMain": 26,
+        "zCounter": 39,
+        "rMainMm": 51.2,
+        "rCounterMm": 76.8,
+        "effectiveRatio": 1.0,
+        "targetRatio": 1.0
+      },
+      {
+        "gear": 6,
+        "xMm": -136.0,
+        "xSceneM": -0.272,
+        "zMain": 24,
+        "zCounter": 44,
+        "rMainMm": 45.176,
+        "rCounterMm": 82.824,
+        "effectiveRatio": 0.8182,
+        "targetRatio": 0.82
+      }
     ],
-    "glbBytes": 1420308,
-    "totalTriangles": 79650,
-    "solidCount": 31
+    "sections": {
+      "GearboxHousing": [
+        -1.0,
+        -1.0,
+        0.003,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "DiffHousing": [
+        -1.0,
+        -1.0,
+        0.003,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "glbBytes": 6746396,
+    "totalTriangles": 266539,
+    "solidCount": 435
   },
   "chassis": {
     "displayScale": 1.0,
@@ -75,10 +403,26 @@
     "powertrainY_M": 0.68,
     "trackHalfZ_M": 1.0,
     "tireRadiusM": 0.445,
-    "frontWheelPivotL_M": [3.18, 0.445, -1.0],
-    "frontWheelPivotR_M": [3.18, 0.445, 1.0],
-    "coiloverUpperPivotL_M": [-1.75, 1.02, -0.62],
-    "coiloverUpperPivotR_M": [-1.75, 1.02, 0.62],
+    "frontWheelPivotL_M": [
+      3.18,
+      0.445,
+      -1.0
+    ],
+    "frontWheelPivotR_M": [
+      3.18,
+      0.445,
+      1.0
+    ],
+    "coiloverUpperPivotL_M": [
+      -1.75,
+      1.02,
+      -0.62
+    ],
+    "coiloverUpperPivotR_M": [
+      -1.75,
+      1.02,
+      0.62
+    ],
     "coiloverRestLengthM": 0.507,
     "glbBytes": 2182808,
     "totalTriangles": 120472,

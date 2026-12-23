@@ -18,7 +18,12 @@
    - Vehicle presets live as validated JSON files (`src/presets/*.json`) checked by `validatePreset`.
 
 ## Folder Layout
-- `cad/` — Parametric Build123d generators (`export_utils.py`, `ice_parts.py`, `build_*.py`) + verified `.step` exports in `cad/exports/`
+- `cad/` — Parametric Build123d generators + verified `.step` exports in `cad/exports/`:
+  - Pipeline: `assembly_build.py` (parallel build → audit → export), `export_utils.py` (multi-material GLB writer, STEP, interference audit), `cad_helpers.py`; dependencies in `cad/requirements.txt`
+  - ICE: `ice_params.py`, `ice_rotating.py`, `ice_castings.py`, `ice_breathing.py`, `ice_ancillaries.py` → `build_ice_i4.py`
+  - Gearbox & final drive: `gear_params.py`, `gear_train.py`, `gearbox_case.py`, `driveline_diff.py` → `build_gearbox.py`
+  - EV: `ev_params.py`, `ev_machine.py`, `ev_housing.py` → `build_ev_motor.py`
+  - Chassis & wheel ends: `build_chassis.py`, `build_wheel_brake.py`
 - `matlab/` — Cross-verification scripts (`verify_powertrain_solver.m` for MATLAB R2026a `ode45`, `verify_powertrain_scipy.py` for SciPy `DOP853`)
 - `public/models/` — Auto-loaded B-Rep `.glb` bundles (`ice-i4.glb`, `ev-motor.glb`, `wheel-assembly.glb`)
 - `src/types/` — Shared TypeScript interfaces (`powertrain.ts`)

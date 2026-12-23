@@ -78,7 +78,15 @@ export function StudioLighting() {
         intensity={2.05}
         color="#ffffff"
         castShadow
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={[2048, 2048]}
+        shadow-bias={-0.0003}
+        shadow-normalBias={0.012}
+        shadow-camera-left={-4.6}
+        shadow-camera-right={4.6}
+        shadow-camera-top={3.4}
+        shadow-camera-bottom={-3.4}
+        shadow-camera-near={4}
+        shadow-camera-far={20}
       />
       <directionalLight position={[-6.5, 4.6, -5.5]} intensity={1.05} color="#93c5fd" />
       <directionalLight position={[1.5, 2.4, -7.2]} intensity={0.65} color="#fde68a" />
