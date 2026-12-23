@@ -1,4 +1,5 @@
 import type { PerformanceBenchmarks } from '../hooks/useBenchmarks';
+import { batteryPowerFactor, motorTorqueFactor } from '../physics/evDerate';
 import type { SimState, ThermalState, VehiclePreset } from '../types/powertrain';
 
 interface TelemetryHeaderProps {
@@ -9,6 +10,16 @@ interface TelemetryHeaderProps {
 }
 
 const LED_COUNT = 12;
+
+/** Why the EV is short of power, or null when it is not limited. */
+function describeEvLimit(socFactor: number, heatFactor: number): string | null {
+  // An almost empty battery approaches the 5% floor without quite reaching it.
+  if (socFactor < 0.01) return 'BATTERY EMPTY · RESET THERMAL TO RECHARGE';
+  if (Math.min(socFactor, heatFactor) >= 1) return null;
+  return socFactor <= heatFactor
+    ? `LOW BATTERY · MAX ${Math.round(socFactor * 100)}% POWER`
+    : `HOT MOTOR · MAX ${Math.round(heatFactor * 100)}% TORQUE`;
+}
 
 export function TelemetryHeader({
   activePreset,
@@ -35,6 +46,10 @@ export function TelemetryHeader({
       : br.discTempC >= 120
         ? 'text-[#f6e500]'
         : 'text-white';
+  const socFactor = isIce ? 1 : batteryPowerFactor(thermalState.batterySoc);
+  const heatFactor = isIce ? 1 : motorTorqueFactor(thermalState.coreTempC);
+  const evLimitText = describeEvLimit(socFactor, heatFactor);
+  const coreWarning = isIce ? thermalState.coreTempC > 105 : socFactor < 1;
   const peakG = Math.max(benchmarks.peakAccelG, benchmarks.peakBrakeG);
 
   return (
@@ -126,7 +141,7 @@ export function TelemetryHeader({
               {isIce ? 'TMP' : 'SOC'}
             </span>
             <span>
-              <span className={`font-semibold ${isIce && thermalState.coreTempC > 105 ? 'text-[#f13a2c]' : 'text-[#03904a]'}`}>
+              <span className={`font-semibold ${coreWarning ? 'text-[#f13a2c]' : 'text-[#03904a]'}`}>
                 {isIce ? thermalState.coreTempC.toFixed(0) : (thermalState.batterySoc * 100).toFixed(1)}
               </span>
               <span className="text-[10px] text-[#969696]">{isIce ? '°C' : '%'}</span>
@@ -149,6 +164,7 @@ export function TelemetryHeader({
               REGEN <strong className="text-[#4c98b9]">{(br.regenPowerW / 1000).toFixed(1)} kW</strong>
             </span>
           )}
+          {evLimitText && <strong className="text-[#f13a2c]">{evLimitText}</strong>}
           <span>
             DISC <strong className={discColor}>{br.discTempC.toFixed(0)}°C</strong>
           </span>

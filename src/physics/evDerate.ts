@@ -15,6 +15,12 @@ export const SOC_DERATE_END = 0.05;
 export const MOTOR_DERATE_START_C = 110;
 /** Motor temperature at which torque reaches zero (the stator ceiling in thermal.ts), deg C. GUESSED. */
 export const MOTOR_DERATE_END_C = 145;
+/**
+ * Fraction of base speed (peak power / full-load torque) below which the battery torque cap stops
+ * rising. Near standstill battery power goes into winding heat rather than motion, and without a
+ * floor the power / speed cap is unbounded, so torque jumps between steps as the car stops. GUESSED.
+ */
+export const BATTERY_CAP_MIN_SPEED_FRACTION = 0.05;
 
 function clamp01(x: number): number {
   return Math.max(0, Math.min(1, x));
@@ -54,7 +60,7 @@ export function peakCurvePowerW(curve: readonly TorqueCurvePoint[]): number {
 
 /**
  * Caps requested drive torque (N*m, >= 0). A hot motor lowers the torque ceiling at every speed;
- * a low battery caps power, so launch torque survives longer than high-speed torque.
+ * a low battery caps power, so launch torque survives until the battery is almost empty.
  * Part-throttle requests below both ceilings are unchanged.
  */
 export function limitEvDriveTorqueNm(
@@ -64,9 +70,10 @@ export function limitEvDriveTorqueNm(
   peakPowerW: number,
   limits: EvLimitState,
 ): number {
-  const motorCapNm = fullLoadTorqueNm * motorTorqueFactor(limits.coreTempC);
+  const ceilingNm = Math.min(requestedTorqueNm, fullLoadTorqueNm * motorTorqueFactor(limits.coreTempC));
   const socFactor = batteryPowerFactor(limits.batterySoc);
-  if (socFactor === 0) return 0;
-  const batteryCapNm = socFactor < 1 && omegaRadS > 0 ? (peakPowerW * socFactor) / omegaRadS : Infinity;
-  return Math.min(requestedTorqueNm, motorCapNm, batteryCapNm);
+  if (socFactor === 1 || fullLoadTorqueNm <= 0) return ceilingNm;
+  const minOmegaRadS = (BATTERY_CAP_MIN_SPEED_FRACTION * peakPowerW) / fullLoadTorqueNm;
+  const batteryCapNm = (peakPowerW * socFactor) / Math.max(omegaRadS, minOmegaRadS);
+  return Math.min(ceilingNm, batteryCapNm);
 }

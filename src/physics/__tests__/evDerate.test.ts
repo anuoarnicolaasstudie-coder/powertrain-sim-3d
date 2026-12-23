@@ -97,4 +97,28 @@ describe('EV power limits at low charge and high motor temperature', () => {
     expect(thermal.batterySoc).toBeLessThan(0.08);
     expect(state.enginePowerW).toBeLessThan(startPowerW * 0.15);
   });
+
+  it('keeps full launch torque on a low battery, then fades it out before the battery is empty', () => {
+    const launchNm = (batterySoc: number) => stateAt(0, { batterySoc }).engineTorqueNm;
+    expect(launchNm(0.1)).toBeCloseTo(launchNm(0.85), 6);
+    expect(launchNm(0.0525)).toBeGreaterThan(0);
+    expect(launchNm(0.0525)).toBeLessThan(launchNm(0.85) * 0.5);
+    expect(launchNm(0.05)).toBe(0);
+  });
+
+  it.each([1 / 60, 0.05])('fades torque smoothly as an empty car creeps to a stop (dt %f s)', (dt) => {
+    const climb = { ...WOT, roadGradeRad: (10 * Math.PI) / 180 };
+    let state = computePowertrainStep(ev150, climb, 3, 0, 0);
+    let largestStepNm = 0;
+    for (let i = 0; i <= 120 / dt; i += 1) {
+      const batterySoc = 0.05 + 0.003 * Math.max(0, 1 - (i * dt) / 100);
+      const limits = { ...createInitialThermalState('EV'), batterySoc };
+      const next = computePowertrainStep(ev150, climb, state.speedMs, dt, state.accelerationMs2, state, limits);
+      if (i > 0) largestStepNm = Math.max(largestStepNm, Math.abs(next.engineTorqueNm - state.engineTorqueNm));
+      state = next;
+    }
+    expect(state.speedMs).toBe(0);
+    expect(state.engineTorqueNm).toBe(0);
+    expect(largestStepNm).toBeLessThan(15);
+  });
 });
