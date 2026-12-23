@@ -33,8 +33,8 @@ export function getPresetGoal(
   }
   if (id === 'turbo') {
     return {
-      pos: new THREE.Vector3(2.45 + dx, 1.5, -2.35),
-      target: new THREE.Vector3(1.4 + dx, 0.9, -0.58),
+      pos: new THREE.Vector3(2.75 + dx, 1.62, exploded ? -2.35 : -1.95),
+      target: new THREE.Vector3(1.74 + dx, 1.08, exploded ? -0.72 : -0.42),
     };
   }
   if (id === 'engine') {
@@ -52,6 +52,7 @@ export function getPresetGoal(
   if (id === 'chassis') {
     return { pos: new THREE.Vector3(5.85, 2.65, 6.4), target: new THREE.Vector3(0.55, 0.58, 0) };
   }
+  if (exploded) return { pos: new THREE.Vector3(6.6, 3.5, 6.7), target: new THREE.Vector3(0.5, 0.72, 0) };
   return { pos: new THREE.Vector3(5.5, 3.2, 5.9), target: new THREE.Vector3(0, 0.62, 0) };
 }
 

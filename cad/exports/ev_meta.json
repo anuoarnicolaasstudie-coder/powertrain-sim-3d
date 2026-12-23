@@ -1,156 +1,83 @@
 {
   "displayScale": 2.65,
   "statorOdMm": 251.0,
-  "rotorOdMm": 155.0,
+  "statorBoreMm": 161.0,
+  "rotorOdMm": 159.4,
+  "airGapMm": 0.8,
+  "stackLengthMm": 204.0,
   "poleCount": 8,
-  "slotCount": 36,
-  "glbBytes": 4741836,
-  "totalTriangles": 130384,
-  "solidCount": 126,
-  "nodes": {
-    "EvMotor": {
-      "triangles": 18280,
-      "volumeMm3": 10504174.28,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "ResolverStator": {
-      "triangles": 692,
-      "volumeMm3": 40573.76,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "StatorCore": {
-      "triangles": 6576,
-      "volumeMm3": 5429052.75,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "CopperHairpins": {
-      "triangles": 11884,
-      "volumeMm3": 437416.88,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "Rotor": {
-      "triangles": 43848,
-      "volumeMm3": 4498893.27,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "RotorMagnets": {
-      "triangles": 1152,
-      "volumeMm3": 340067.52,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "InverterCover": {
-      "triangles": 7280,
-      "volumeMm3": 1218041.14,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "InverterInternals": {
-      "triangles": 1740,
-      "volumeMm3": 182659.28,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "InverterCurrentSensors": {
-      "triangles": 96,
-      "volumeMm3": 2795.62,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "InverterColdplate": {
-      "triangles": 20696,
-      "volumeMm3": 297379.49,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "InverterSiCModules": {
-      "triangles": 852,
-      "volumeMm3": 53874.72,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "InverterCaps": {
-      "triangles": 3120,
-      "volumeMm3": 77746.05,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "InverterGatePcb": {
-      "triangles": 780,
-      "volumeMm3": 19937.29,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "InverterPcbChips": {
-      "triangles": 96,
-      "volumeMm3": 2806.0,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "InverterPcbMagnetics": {
-      "triangles": 804,
-      "volumeMm3": 1560.15,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    "HvCables": {
-      "triangles": 12488,
-      "volumeMm3": 120647.47,
-      "pivotM": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    }
+  "slotCount": 48,
+  "conductorsPerSlot": 8,
+  "sections": {
+    "EvMotor": [
+      -1.0,
+      -0.062,
+      0.002,
+      1.0,
+      0.136,
+      1.0
+    ],
+    "EvEndShield": [
+      -1.0,
+      -0.062,
+      0.002,
+      1.0,
+      0.136,
+      1.0
+    ],
+    "StatorCore": [
+      -1.0,
+      0.002,
+      0.002,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "CopperHairpins": [
+      -1.0,
+      0.002,
+      0.002,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "HvCables": [
+      -1.0,
+      -1.0,
+      0.066,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "InverterCover": [
+      -1.0,
+      0.19,
+      -0.074,
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "glbBytes": 9068556,
+  "totalTriangles": 345454,
+  "solidCount": 1117,
+  "volumesMm3": {
+    "CopperHairpins": 826610.4,
+    "EvMotor": 8480832.6,
+    "EvEndShield": 1087828.4,
+    "Rotor": 3086832.3,
+    "RotorMagnets": 506181.3,
+    "ResolverStator": 39848.2,
+    "StatorCore": 5214864.5,
+    "InverterCover": 664144.7,
+    "InverterInternals": 124598.1,
+    "InverterColdplate": 25344.0,
+    "InverterSiCModules": 76086.0,
+    "InverterCurrentSensors": 18981.3,
+    "InverterCaps": 726672.4,
+    "InverterGatePcb": 62746.4,
+    "InverterPcbChips": 10528.8,
+    "InverterPcbMagnetics": 10300.0,
+    "HvCables": 207138.3
   }
 }

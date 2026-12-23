@@ -1,8 +1,10 @@
 import * as THREE from 'three';
-import { getCarbonTwillTexture, STUDIO_PBR, type PbrRole } from './pbrPalette';
+import { getCarbonTwillTexture, isPbrRole, STUDIO_PBR, type PbrRole } from './pbrPalette';
+import { installSurfaceDetail } from './surfaceDetail';
 
 export {
   applyBrakeRotorGlow,
+  applyExhaustGlow,
   applyExhaustHeatTint,
   applyTurboHeatGlow,
   installChassisXrayShader,
@@ -11,6 +13,7 @@ export {
   updateFrontRotorGlowUniform,
 } from './thermalAndXray';
 
+/** Finish guess for user-supplied GLBs whose materials are not named after a palette role. */
 function resolveRoleForNodeName(nodeName: string): PbrRole | null {
   const n = nodeName.toLowerCase();
   if (n.includes('pcb') || n.includes('gatedriver')) return 'pcbGreen';
@@ -114,73 +117,63 @@ function ensurePlanarUvs(geo: THREE.BufferGeometry): void {
   geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
 }
 
+/** Applies one palette finish (colour, metalness, roughness and procedural micro-surface). */
+function applyRole(target: THREE.MeshStandardMaterial, role: PbrRole): void {
+  const spec = STUDIO_PBR[role];
+  target.color.set(spec.color);
+  target.metalness = spec.metalness;
+  target.roughness = spec.roughness;
+  target.envMapIntensity = role === 'twillCarbon' ? 1.85 : 1.15;
+  if (role === 'twillCarbon') target.map = getCarbonTwillTexture();
+  installSurfaceDetail(target, spec.surface);
+}
+
+function toClearcoat(std: THREE.MeshStandardMaterial): THREE.MeshPhysicalMaterial {
+  const coated = new THREE.MeshPhysicalMaterial({
+    name: std.name,
+    color: std.color,
+    metalness: std.metalness,
+    roughness: std.roughness,
+    clearcoat: 0.45,
+    clearcoatRoughness: 0.16,
+  });
+  std.dispose();
+  return coated;
+}
+
 /**
- * Clones materials per mesh on a loaded GLB scene so cutaway, heat tint, X-RAY, and hover
- * highlights remain isolated per part, and applies studio PBR finishes by node name.
+ * Clones materials per mesh on a loaded GLB scene so heat tint, X-RAY and hover highlights remain isolated
+ * per part, and applies the studio finish named by the GLB material (or guessed from the node name).
  */
 export function prepareLoadedSceneMaterials(scene: THREE.Group): void {
-  const twillTex = getCarbonTwillTexture();
-
   scene.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
-    if (!mesh.isMesh || !mesh.material) return;
-
-    if (!mesh.userData.__pbrPrepared) {
-      mesh.material = Array.isArray(mesh.material)
-        ? mesh.material.map((m) => m.clone())
-        : mesh.material.clone();
-      mesh.userData.__pbrPrepared = true;
-    }
+    if (!mesh.isMesh || !mesh.material || mesh.userData.__pbrPrepared) return;
+    mesh.userData.__pbrPrepared = true;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
 
     const nodeName = obj.name || obj.parent?.name || '';
     const lower = nodeName.toLowerCase();
-    const role = resolveRoleForNodeName(nodeName);
-    if (role === 'twillCarbon' && mesh.geometry) {
-      ensurePlanarUvs(mesh.geometry);
-    }
-    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    const preserveColor = PRESERVE_MULTI_COLOR_NODES.some((k) => lower.includes(k));
-    const upgradedMats: THREE.Material[] = [];
+    const keepColor = PRESERVE_MULTI_COLOR_NODES.some((k) => lower.includes(k));
+    const source = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
 
-    mats.forEach((mat) => {
-      const std = mat as THREE.MeshStandardMaterial;
-      if (!std.isMeshStandardMaterial) {
-        upgradedMats.push(mat);
-        return;
+    const prepared = source.map((original) => {
+      const mat = original.clone() as THREE.MeshStandardMaterial;
+      if (!mat.isMeshStandardMaterial) return mat;
+      const role = isPbrRole(mat.name) ? mat.name : keepColor ? null : resolveRoleForNodeName(nodeName);
+      let target = mat;
+      if (role === 'twillCarbon') {
+        ensurePlanarUvs(mesh.geometry);
+        if (!(mat as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial) target = toClearcoat(mat);
       }
-      let target: THREE.MeshStandardMaterial = std;
-      if (role === 'twillCarbon' && !(std as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial) {
-        target = new THREE.MeshPhysicalMaterial({
-          color: std.color,
-          metalness: std.metalness,
-          roughness: std.roughness,
-          flatShading: std.flatShading || !mesh.geometry?.attributes.normal,
-          clearcoat: 0.45,
-          clearcoatRoughness: 0.16,
-        });
-        std.dispose();
-      } else if (!mesh.geometry?.attributes.normal) {
-        target.flatShading = true;
-      }
-      if (role && !preserveColor) {
-        const spec = STUDIO_PBR[role];
-        target.color.set(spec.color);
-        target.metalness = spec.metalness;
-        target.roughness = spec.roughness;
-        if (role === 'twillCarbon' && twillTex) {
-          target.map = twillTex;
-        }
-      }
-      if (!mesh.userData.__baseColor) {
-        mesh.userData.__baseColor = target.color.clone();
-        mesh.userData.__baseEmissive = target.emissive.clone();
-        mesh.userData.__baseEmissiveIntensity = target.emissiveIntensity;
-      }
-      target.envMapIntensity = role === 'twillCarbon' ? 1.85 : 1.22;
+      if (role) applyRole(target, role);
+      else target.envMapIntensity = 1.15;
+      if (!mesh.geometry.attributes.normal) target.flatShading = true;
+      target.userData.__baseColor = target.color.clone();
       target.needsUpdate = true;
-      upgradedMats.push(target);
+      return target;
     });
-
-    mesh.material = Array.isArray(mesh.material) ? upgradedMats : upgradedMats[0];
+    mesh.material = Array.isArray(mesh.material) ? prepared : prepared[0];
   });
 }
